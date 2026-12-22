@@ -17,7 +17,7 @@ The application follows a modular layered architecture:
 - **Core Manager (`ProductionManager.h/.cpp`):** Manages `std::vector<ProductionRecord>`, computes shift summaries, alerts, and line rankings.
 - **Algorithms (`SearchAlgorithms.h/.cpp`, `SortingAlgorithms.h/.cpp`):** Implements Linear Search, manual Binary Search, and manual Selection Sort.
 - **Reporting & Benchmarking (`ReportGenerator.h/.cpp`, `Benchmark.h/.cpp`):** Handles CSV export and `std::chrono` performance benchmarks.
-- **CLI & Tests (`main.cpp`, `tests/`):** Interactive 11-option menu and 17-case automated test suite.
+- **CLI & Tests (`main.cpp`, `tests/`):** Interactive 11-option menu and 20-case automated test suite.
 
 ## 5. Data Structure Selection and Justification
 - `struct ProductionRecord`: Groups 10 hourly attributes with `O(1)` field access.
@@ -78,17 +78,21 @@ FUNCTION selectionSortLineRankings(rankings):
 - CSV export implements RFC-4180 quoting/escaping for fields containing `,`, `"`, `\n`, or `\r`.
 
 ## 9. Test Cases
-All 17 automated test cases (Normal `T-N01..04`, Empty/Invalid `T-E01..04`, Boundary `T-B01..05`, Stress `T-S01..04`) passed (`17 / 17 PASS`). See `docs/TestReport.md` for the full matrix.
+All 20 automated test cases (5 Normal `T-N01..05`, 5 Empty/Invalid `T-E01..05`, 6 Boundary `T-B01..06`, 4 Stress `T-S01..04`) passed (`20 / 20 PASS`). See `docs/TestReport.md` for the full matrix.
 
 ## 10. Performance Benchmarking
 Measured using `./production_monitor` (Menu Option 8, compiled with `g++ -std=c++17 -O2`, 500 search iterations per dataset, `std::chrono::steady_clock`, compiler optimization prevented via `volatile std::size_t sink`):
 
-| Dataset Size | Linear Avg (us) | Binary Avg (us) | Sort Copy (us) | Speedup (x) | Equivalence |
+| Dataset Size | Linear Avg (us) | Binary Avg (us) | Sort Copy (us) | Repeated-Query Speedup (x) | Equivalence |
 |---:|---:|---:|---:|---:|---|
 | 100 | 2.284 | 1.226 | 121.456 | 1.863 | PASS |
 | 1,000 | 9.713 | 1.065 | 1,451.785 | 9.117 | PASS |
 | 10,000 | 94.493 | 0.585 | 10,702.155 | 161.432 | PASS |
 | 100,000 | 1,957.537 | 2.957 | 126,173.195 | 661.951 | PASS |
+
+> **Important Distinction (Single Search vs. Repeated Searches):**  
+> - **Single ad-hoc search on unsorted data:** Binary Search requires paying the `Sort Copy` preprocessing cost (`126,173.195 us` at `n = 100,000`) plus the search (`2.957 us`), totaling `126,176.152 us` — which is ~64x slower than a single Linear Search (`1,957.537 us`).  
+> - **Repeated searches after sorting:** Once the sorted copy is built, each Binary Search query takes `2.957 us` vs. `1,957.537 us` for Linear Search (**661.95x faster per query**).
 
 ## 11. Time and Space Complexity
 - **Linear Search:** Best `O(1)`, Average `O(n)`, Worst `O(n)`; Space `O(1)` aux.
@@ -97,7 +101,7 @@ Measured using `./production_monitor` (Menu Option 8, compiled with `g++ -std=c+
 - **Sorting Prerequisite Cost:** `O(n log n)` time and `O(n)` space to build a sorted copy.
 
 ## 12. Results and Discussion
-At `n = 100`, Linear Search (`2.284 us`) and Binary Search (`1.226 us`) are both near-instantaneous, and the one-time sort cost (`121.456 us`) exceeds a single linear scan. However, by `n = 100,000`, Binary Search (`2.957 us`) is **661.95x faster** than Linear Search (`1,957.537 us`). Amortizing the `126.17 ms` sort cost pays off after roughly ~65 queries (`126,173 / (1,957.5 - 2.96) ≈ 64.6` searches).
+For a **single** query on unsorted records, Linear Search is always faster because it avoids the `O(n log n)` sorting overhead (`1,957.537 us` vs. `126,176.152 us` total at `n = 100,000`). However, for **repeated** queries on a static or infrequently updated dataset, Binary Search's `O(log n)` lookup (`2.957 us` at `n = 100,000`) quickly amortizes the `126.17 ms` sort cost: breaking even after roughly **65 queries** (`126,173.195 / (1,957.537 - 2.957) ≈ 64.6`).
 
 ## 13. Limitations
 - In-memory storage only (no persistent database engine).

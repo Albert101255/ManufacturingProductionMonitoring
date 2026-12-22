@@ -9,6 +9,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 
@@ -96,6 +97,7 @@ std::vector<TestCaseResult> runAllTests() {
     {
         ProductionManager mgr;
         mgr.loadSampleDataset();
+        std::filesystem::create_directories("reports");
         const std::string csvPath = "reports/test_export_records.csv";
         bool exported = exportProductionRecordsCsv(csvPath, mgr.getAllRecords(), err);
         std::ifstream in(csvPath);
