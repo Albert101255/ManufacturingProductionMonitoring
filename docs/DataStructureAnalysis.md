@@ -1,0 +1,45 @@
+# Data Structure Selection and Justification
+
+This document analyzes every primary data structure used in the **Manufacturing Production Monitoring System**.
+
+---
+
+## 1. `struct ProductionRecord`
+- **Why it is used:** Groups all 10 heterogeneous attributes of a single machine's hourly production slot (`lineId`, `machineId`, `shift`, `date`, `hour`, `target`, `actual`, `accepted`, `rejected`, `downtimeMinutes`) into one cohesive value type.
+- **How it works:** Allocates fields contiguously in memory within each record object, enabling direct member access and clean pass-by-const-reference semantics.
+- **Advantages:** Type safety, zero heap indirection for numeric fields, readable code, easy serialization to CSV.
+- **Limitations:** Fixed schema at compile time; adding new attributes requires recompiling.
+- **Time Complexity:** Field access is `O(1)`.
+- **Space Complexity:** `O(1)` per record (fixed number of scalar/string fields).
+
+## 2. `std::vector<ProductionRecord>`
+- **Why it is used:** Stores an arbitrary number of hourly production records that grow dynamically as operators enter data or load datasets.
+- **How it works:** Maintains a dynamically resized contiguous heap array. Appending via `push_back` is amortized `O(1)`, and contiguous layout maximizes CPU cache locality during linear scans and sorting.
+- **Advantages:** `O(1)` random access by index (essential for Binary Search), cache-friendly iteration, automatic memory management, `O(1)` `size()`.
+- **Limitations:** Occasional `O(n)` reallocation on capacity growth; `O(n)` middle insertion/deletion (not needed in append-only monitoring logs).
+- **Time Complexity:** Append `O(1)` amortized; random access `O(1)`; linear scan `O(n)`.
+- **Space Complexity:** `O(n)` for `n` stored records.
+
+## 3. `std::array<std::string, 5>`
+- **Why it is used:** Represents the factory's **exactly five** fixed production lines (`L01`–`L05`), three shifts (`Morning`, `Afternoon`, `Night`), and eight hourly slots per shift.
+- **How it works:** Fixed-size stack/static container with compile-time bounds (`std::size_t`), avoiding dynamic heap allocation for constant factory topology.
+- **Advantages:** Zero dynamic allocation overhead, compile-time size guarantee, STL iterator compatibility (`std::find`).
+- **Limitations:** Cannot grow at runtime if the plant adds a 6th line without updating `NUM_PRODUCTION_LINES`.
+- **Time Complexity:** Index access `O(1)`; validation lookup `O(L)` where `L = 5` (`O(1)` constant).
+- **Space Complexity:** `O(1)` (fixed 5 elements).
+
+## 4. `std::map<std::tuple<std::string, std::string, std::string>, ShiftSummary>` (Reporting Aggregation)
+- **Why it is used:** Groups hourly records by `(Date, LineID, Shift)` when generating shift-level summaries and shift-level quality alerts.
+- **How it works:** Balanced red-black tree keyed by the 3-tuple `(date, lineId, shift)`, accumulating totals in a single pass over `records_`.
+- **Advantages:** Deterministic sorted output by date, line, and shift; no hash-collision edge cases.
+- **Limitations:** `O(log S)` per insertion where `S` is the number of distinct shifts.
+- **Time Complexity:** `O(n log S)` to aggregate `n` records into `S` shifts.
+- **Space Complexity:** `O(S)` for `S` shift summaries.
+
+## 5. C++ File Streams (`std::ofstream` / `std::ifstream`)
+- **Why it is used:** Exports production records, line rankings, and quality alerts to Excel/LibreOffice-compatible CSV files, and checks file existence before overwriting.
+- **How it works:** Buffered character I/O streams writing comma-separated rows with RFC-4180 quoting/escaping.
+- **Advantages:** Standard C++17, portable, buffered for high throughput, explicit error state checking (`is_open()`, `good()`).
+- **Limitations:** Sequential text format; not indexed for random-access queries.
+- **Time Complexity:** `O(n)` to write `n` records.
+- **Space Complexity:** `O(1)` auxiliary buffer space.

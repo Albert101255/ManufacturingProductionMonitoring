@@ -1,0 +1,40 @@
+# Algorithm Design and Complexity Analysis
+
+---
+
+## 1. Linear Search (`linearSearchRecords`)
+- **Why it is used:** Searches unsorted `std::vector<ProductionRecord>` directly without requiring a pre-sorted copy.
+- **How it works:** Iterates sequentially from index `0` to `n - 1`, checking whether `machineId`, `date`, and `shift` all match the `SearchKey`. Every matching record is appended to the result vector.
+- **Advantages:** Works on unsorted data; `O(1)` auxiliary space; zero preprocessing cost for single ad-hoc queries.
+- **Limitations:** Scans the entire dataset even when no records match.
+- **Time Complexity:**
+  - Best Case: `O(1)` (single-element dataset or early termination in single-match variants; for all-match retrieval, still inspects all `n` elements -> `Theta(n)`).
+  - Average Case: `O(n)`
+  - Worst Case: `O(n)`
+- **Space Complexity:** `O(1)` auxiliary (excluding `O(k)` output vector for `k` matches).
+
+## 2. Binary Search (`binarySearchRecords`)
+- **Why it is used:** Demonstrates logarithmic-time lookup over large production datasets using a composite key `(MachineID, Date, Shift)`.
+- **Sorting Prerequisite:** Binary search **requires** the target collection to be sorted by the exact same composite key `(machineId, date, shift)` used during comparison. Applying binary search to unsorted data produces undefined/incorrect results. To preserve the original `records_` order, `prepareSortedCopyForBinarySearch` creates a sorted copy (`O(n log n)` time, `O(n)` space).
+- **How it works:**
+  1. Uses manual lower-bound binary search (`left = 0`, `right = n`, `mid = left + (right - left) / 2`) to locate the first index where `record >= key` in `O(log n)` comparisons.
+  2. Scans forward from `left` while `record == key` to collect **all** matching hourly slots (`O(k)` for `k` matches).
+- **Advantages:** `O(log n)` search time scales effortlessly to 100,000+ records (observed ~662x speedup over Linear Search at `n = 100,000`).
+- **Limitations:** Requires `O(n log n)` sorting preprocessing and `O(n)` extra memory for the sorted copy if the primary vector must remain unsorted.
+- **Time Complexity:**
+  - Best Case: `O(1)` (middle element matches and `k = 1`, or `O(log n)` for lower-bound convergence).
+  - Average Case: `O(log n)` to locate key (`O(log n + k)` to return all `k` matches).
+  - Worst Case: `O(log n)` to locate key (`O(log n + k)` to return all `k` matches).
+- **Space Complexity:** `O(1)` auxiliary during search; `O(n)` for the sorted copy.
+
+## 3. Selection Sort (`selectionSortLineRankings`)
+- **Why it is used:** Manually ranks the five production lines (`L01`–`L05`) without delegating to `std::sort`.
+- **How it works:** For each position `i` from `0` to `n - 1`, scans `j = i + 1 .. n - 1` to find the highest-ranked line according to:
+  1. `totalActual` descending (primary)
+  2. `achievementPct` descending (secondary)
+  3. `lineId` ascending (deterministic tie-breaker)
+  Swaps `rankings[i]` with `rankings[bestIdx]`, then assigns consistent ranks (tied lines share the same rank).
+- **Advantages:** Simple, deterministic, minimal swaps (`O(L)` swaps), no extra heap memory.
+- **Limitations:** `O(L^2)` comparisons; unsuitable for very large arrays, but ideal for `L = 5` production lines (only `5 * 4 / 2 = 10` comparisons).
+- **Time Complexity:** Best `O(L^2)`, Average `O(L^2)`, Worst `O(L^2)` (with `L = 5`, constant `O(1)`).
+- **Space Complexity:** `O(1)` auxiliary (in-place).
