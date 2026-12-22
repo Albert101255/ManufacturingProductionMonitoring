@@ -637,28 +637,32 @@ int main() {
     mpm::ProductionManager manager;
     bool running = true;
 
-    while (running) {
-        printMainMenu();
-        int choice = mpm::promptInt("  Select menu option (1-11): ", 1, 11);
+    try {
+        while (running) {
+            printMainMenu();
+            int choice = mpm::promptInt("  Select menu option (1-11): ", 1, 11);
 
-        switch (choice) {
-            case 1: handleAddRecord(manager); break;
-            case 2: handleViewRecords(manager); break;
-            case 3: handleSearchRecords(manager); break;
-            case 4: handleShiftReport(manager); break;
-            case 5: handleLineRankings(manager); break;
-            case 6: handleQualityAlerts(manager); break;
-            case 7: handleCsvExport(manager); break;
-            case 8: handleBenchmark(); break;
-            case 9: handleLoadSampleData(manager); break;
-            case 10: handleStatistics(manager); break;
-            case 11:
-                std::cout << "\n  Exiting Manufacturing Production Monitoring System. Goodbye.\n";
-                running = false;
-                break;
-            default:
-                break;
+            switch (choice) {
+                case 1: handleAddRecord(manager); break;
+                case 2: handleViewRecords(manager); break;
+                case 3: handleSearchRecords(manager); break;
+                case 4: handleShiftReport(manager); break;
+                case 5: handleLineRankings(manager); break;
+                case 6: handleQualityAlerts(manager); break;
+                case 7: handleCsvExport(manager); break;
+                case 8: handleBenchmark(); break;
+                case 9: handleLoadSampleData(manager); break;
+                case 10: handleStatistics(manager); break;
+                case 11:
+                    std::cout << "\n  Exiting Manufacturing Production Monitoring System. Goodbye.\n";
+                    running = false;
+                    break;
+                default:
+                    break;
+            }
         }
+    } catch (const mpm::InputEofException&) {
+        std::cout << "\n  [Info] End of input reached. Exiting cleanly.\n";
     }
 
     return 0;

@@ -2,10 +2,19 @@
 
 #include "ProductionRecord.h"
 
+#include <stdexcept>
 #include <string>
 #include <vector>
 
 namespace mpm {
+
+/**
+ * @brief Thrown when standard input reaches EOF (e.g., Ctrl+D or closed pipe).
+ */
+class InputEofException : public std::runtime_error {
+public:
+    InputEofException() : std::runtime_error("End of input stream reached") {}
+};
 
 struct ValidationResult {
     bool valid = false;

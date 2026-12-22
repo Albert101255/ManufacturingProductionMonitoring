@@ -115,6 +115,27 @@ std::vector<TestCaseResult> runAllTests() {
         std::remove(csvPath.c_str());
     }
 
+    // T-N05: Record-level alert vs Shift-level alert distinction
+    {
+        ProductionManager mgr;
+        // Slot 1: 10% rejection (10/100) -> Record alert
+        // Slot 2: 0% rejection (0/300) -> Normal
+        // Shift total: 10/400 = 2.50% -> NO shift alert
+        mgr.addRecord({"L01", "M101", "Morning", "2026-12-22", "06:00-07:00", 100, 100, 90, 10, 0}, err);
+        mgr.addRecord({"L01", "M101", "Morning", "2026-12-22", "07:00-08:00", 300, 300, 300, 0, 0}, err);
+        auto recAlerts = mgr.getRecordLevelAlerts();
+        auto shiftAlerts = mgr.getShiftLevelAlerts();
+        bool ok = (recAlerts.size() == 1 && shiftAlerts.empty());
+        results.push_back(makeResult(
+            "T-N05",
+            "Distinguish record-level vs shift-level alerts",
+            "Slot1=10% (10/100), Slot2=0% (0/300), Shift=2.5%",
+            "RecordAlerts=1, ShiftAlerts=0",
+            "RecordAlerts=" + std::to_string(recAlerts.size()) +
+                ", ShiftAlerts=" + std::to_string(shiftAlerts.size()),
+            ok));
+    }
+
     // =========================================================================
     // B. EMPTY AND INVALID INPUT TESTS
     // =========================================================================
@@ -182,6 +203,26 @@ std::vector<TestCaseResult> runAllTests() {
             "actual=-5; acc+rej!=actual; duplicate key",
             "Invalid/duplicate rejected, valid accepted",
             ok ? "All 4 checks passed" : "Check failed",
+            ok));
+    }
+
+    // T-E05: Invalid Line ID, invalid Shift, invalid Hour slot, negative accepted
+    {
+        ProductionManager mgr;
+        ProductionRecord badLine{"L06", "M101", "Morning", "2026-12-22", "09:00-10:00", 100, 100, 100, 0, 0};
+        ProductionRecord badShift{"L01", "M101", "Evening", "2026-12-22", "09:00-10:00", 100, 100, 100, 0, 0};
+        ProductionRecord badSlot{"L01", "M101", "Night", "2026-12-22", "09:00-10:00", 100, 100, 100, 0, 0};
+        ProductionRecord negAcc{"L01", "M101", "Morning", "2026-12-22", "09:00-10:00", 100, 95, -5, 100, 0};
+        bool ok = !mgr.addRecord(badLine, err) &&
+                  !mgr.addRecord(badShift, err) &&
+                  !mgr.addRecord(badSlot, err) &&
+                  !mgr.addRecord(negAcc, err);
+        results.push_back(makeResult(
+            "T-E05",
+            "Reject invalid line, shift, slot & negative accepted",
+            "L06, Evening, Night+09:00-10:00, acc=-5",
+            "All 4 invalid inputs rejected",
+            ok ? "All 4 rejected" : "At least one accepted",
             ok));
     }
 
@@ -265,6 +306,32 @@ std::vector<TestCaseResult> runAllTests() {
             "Sample dataset across L01-L05",
             "5 lines ranked descending by Actual",
             "Count=" + std::to_string(rankings.size()) + ", Top=" + rankings.front().lineId,
+            ok));
+    }
+
+    // T-B06: Tied production line rankings (1, 1, 3)
+    {
+        ProductionManager mgr;
+        mgr.addRecord({"L01", "M101", "Morning", "2026-12-22", "06:00-07:00", 100, 100, 100, 0, 0}, err);
+        mgr.addRecord({"L02", "M201", "Morning", "2026-12-22", "06:00-07:00", 100, 100, 100, 0, 0}, err);
+        mgr.addRecord({"L03", "M301", "Morning", "2026-12-22", "06:00-07:00", 100, 50, 50, 0, 0}, err);
+        auto rankings = mgr.computeLineRankings();
+        bool ok = (rankings.size() == 5 &&
+                   rankings[0].rank == 1 &&
+                   rankings[1].rank == 1 &&
+                   rankings[2].rank == 3 &&
+                   rankings[3].rank == 4 &&
+                   rankings[4].rank == 4);
+        results.push_back(makeResult(
+            "T-B06",
+            "Boundary: Tied production line rankings (1,1,3,4,4)",
+            "L01=100, L02=100, L03=50, L04=0, L05=0",
+            "Ranks: 1, 1, 3, 4, 4",
+            "Ranks: " + std::to_string(rankings[0].rank) + "," +
+                std::to_string(rankings[1].rank) + "," +
+                std::to_string(rankings[2].rank) + "," +
+                std::to_string(rankings[3].rank) + "," +
+                std::to_string(rankings[4].rank),
             ok));
     }
 

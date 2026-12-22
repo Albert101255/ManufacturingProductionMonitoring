@@ -148,6 +148,9 @@ std::string promptLine(const std::string& prompt) {
     std::string input;
     std::cout << prompt;
     if (!std::getline(std::cin, input)) {
+        if (std::cin.eof()) {
+            throw InputEofException();
+        }
         std::cin.clear();
         return "";
     }
