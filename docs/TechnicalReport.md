@@ -35,6 +35,18 @@ The application follows a modular layered architecture:
 
 ## 7. Pseudocode
 
+### Linear Search (All Matches)
+```text
+FUNCTION linearSearchRecords(records, key):
+    matches <- empty list
+    FOR EACH rec IN records:
+        IF rec.machineId == key.machineId AND
+           rec.date == key.date AND
+           rec.shift == key.shift:
+            APPEND rec TO matches
+    RETURN matches
+```
+
 ### Manual Binary Search (All Matches)
 ```text
 FUNCTION binarySearchRecords(sortedRecords, key):
@@ -71,6 +83,28 @@ FUNCTION selectionSortLineRankings(rankings):
             rankings[i].rank <- i + 1
 ```
 
+### Shift Summary Aggregation
+```text
+FUNCTION getShiftSummaries(records, filterDate, filterLine, filterShift):
+    summaryMap <- empty ordered map keyed by (date, lineId, shift)
+    FOR EACH rec IN records:
+        IF filters do not match rec:
+            CONTINUE
+        entry <- summaryMap[(rec.date, rec.lineId, rec.shift)]
+        entry.recordCount   += 1
+        entry.totalTarget   += rec.target
+        entry.totalActual   += rec.actual
+        entry.totalAccepted += rec.accepted
+        entry.totalRejected += rec.rejected
+        entry.totalDowntime += rec.downtimeMinutes
+    FOR EACH (key, entry) IN summaryMap:
+        entry.achievementPct <- (entry.totalTarget > 0) ? (entry.totalActual * 100.0 / entry.totalTarget) : 0.0
+        entry.productionDiff <- entry.totalActual - entry.totalTarget
+        entry.rejectionPct   <- (entry.totalActual > 0) ? (entry.totalRejected * 100.0 / entry.totalActual) : 0.0
+        entry.alertTriggered <- (entry.rejectionPct > 5.0)
+    RETURN list of values from summaryMap
+```
+
 ## 8. Implementation Details
 - Zero global variables; all state is encapsulated in `mpm::ProductionManager`.
 - 64-bit `long long` integer accumulators are used for aggregated totals (`totalTarget`, `totalActual`, `totalAccepted`, `totalRejected`, `totalDowntime`, `productionDiff`) in `ShiftSummary`, `LineRanking`, and application statistics, and `accepted + rejected == actual` validation is overflow-safe.
@@ -84,16 +118,27 @@ All 23 automated test cases (7 Normal `T-N01..07`, 5 Empty/Invalid `T-E01..05`, 
 ## 10. Performance Benchmarking
 Measured using `./production_monitor` (Menu Option 8, compiled with `g++ -std=c++17 -O2`, 500 search iterations per dataset, `std::chrono::steady_clock`, compiler optimization prevented via `volatile std::size_t sink`):
 
+### Execution Time Benchmark
+
 | Dataset Size | Linear Avg (us) | Binary Avg (us) | Sort Copy (us) | Repeated-Query Speedup (x) | Equivalence |
 |---:|---:|---:|---:|---:|---|
-| 100 | 2.284 | 1.226 | 121.456 | 1.863 | PASS |
-| 1,000 | 9.713 | 1.065 | 1,451.785 | 9.117 | PASS |
-| 10,000 | 94.493 | 0.585 | 10,702.155 | 161.432 | PASS |
-| 100,000 | 1,957.537 | 2.957 | 126,173.195 | 661.951 | PASS |
+| 100 | 0.720 | 0.864 | 56.773 | 0.834 | PASS |
+| 1,000 | 8.096 | 1.376 | 1,305.246 | 5.883 | PASS |
+| 10,000 | 127.026 | 0.569 | 11,102.493 | 223.376 | PASS |
+| 100,000 | 1,909.195 | 1.993 | 139,781.588 | 957.774 | PASS |
+
+### Memory Footprint Benchmark (`sizeof(ProductionRecord) = 184 bytes`)
+
+| Dataset Size | Dataset Mem (KB) | Linear Aux (KB) | Sorted Copy (KB) | Total Binary Mem (KB) |
+|---:|---:|---:|---:|---:|
+| 100 | 17.97 | 0.00 | 17.97 | 35.94 |
+| 1,000 | 179.69 | 0.00 | 179.69 | 359.38 |
+| 10,000 | 1,796.88 | 0.00 | 1,796.88 | 3,593.75 |
+| 100,000 | 17,968.75 | 0.00 | 17,968.75 | 35,937.50 |
 
 > **Important Distinction (Single Search vs. Repeated Searches):**  
-> - **Single ad-hoc search on unsorted data:** Binary Search requires paying the `Sort Copy` preprocessing cost (`126,173.195 us` at `n = 100,000`) plus the search (`2.957 us`), totaling `126,176.152 us` — which is ~64x slower than a single Linear Search (`1,957.537 us`).  
-> - **Repeated searches after sorting:** Once the sorted copy is built, each Binary Search query takes `2.957 us` vs. `1,957.537 us` for Linear Search (**661.95x faster per query**).
+> - **Single ad-hoc search on unsorted data:** Binary Search requires paying the `Sort Copy` preprocessing cost (`139,781.588 us` at `n = 100,000`) plus the search (`1.993 us`), totaling `139,783.581 us` — which is ~73x slower than a single Linear Search (`1,909.195 us`), and temporarily doubles memory usage (`35,937.50 KB` vs `17,968.75 KB`).  
+> - **Repeated searches after sorting:** Once the sorted copy is built, each Binary Search query takes `1.993 us` vs. `1,909.195 us` for Linear Search (**957.77x faster per query**).
 
 ## 11. Time and Space Complexity
 - **Linear Search:** Best `Θ(n)`, Average `Θ(n)`, Worst `Θ(n)` (collects all matching records, so it always inspects the entire vector); Space `O(1)` aux.
@@ -102,7 +147,7 @@ Measured using `./production_monitor` (Menu Option 8, compiled with `g++ -std=c+
 - **Sorting Prerequisite Cost:** `O(n log n)` time and `O(n)` space to build a sorted copy.
 
 ## 12. Results and Discussion
-For a **single** query on unsorted records, Linear Search is always faster because it avoids the `O(n log n)` sorting overhead (`1,957.537 us` vs. `126,176.152 us` total at `n = 100,000`). However, for **repeated** queries on a static or infrequently updated dataset, Binary Search's `O(log n)` lookup (`2.957 us` at `n = 100,000`) quickly amortizes the `126.17 ms` sort cost: breaking even after roughly **65 queries** (`126,173.195 / (1,957.537 - 2.957) ≈ 64.6`).
+For a **single** query on unsorted records, Linear Search is always faster because it avoids the `O(n log n)` sorting overhead (`1,909.195 us` vs. `139,783.581 us` total at `n = 100,000`) and uses `0.00 KB` auxiliary memory. However, for **repeated** queries on a static or infrequently updated dataset, Binary Search's `O(log n)` lookup (`1.993 us` at `n = 100,000`) quickly amortizes the `139.78 ms` sort cost: breaking even after roughly **74 queries** (`139,781.588 / (1,909.195 - 1.993) ≈ 73.3`), at the cost of `17,968.75 KB` additional memory for the sorted copy.
 
 ## 13. Limitations
 - In-memory storage only (no persistent database engine).

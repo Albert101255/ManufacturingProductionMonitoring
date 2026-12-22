@@ -43,3 +43,13 @@ This document analyzes every primary data structure used in the **Manufacturing 
 - **Limitations:** Sequential text format; not indexed for random-access queries.
 - **Time Complexity:** `O(n)` to write `n` records.
 - **Space Complexity:** `O(1)` auxiliary buffer space.
+
+---
+
+## 6. Candidate Data Structures Comparison (Chosen vs. Rejected Alternatives)
+
+| Role | Candidate Options | Chosen | Why Chosen / Why Alternatives Rejected |
+|---|---|---|---|
+| **Hourly Record Store** | `std::vector<ProductionRecord>`, `std::list<ProductionRecord>`, raw C-style array | `std::vector<ProductionRecord>` | `std::vector` provides `O(1)` random access (required by Binary Search) and contiguous cache locality. `std::list` has `O(n)` indexing (incompatible with `O(log n)` Binary Search) and per-node heap overhead. Raw C-style arrays have fixed capacity and require manual `new[]`/`delete[]` resizing. |
+| **Fixed Plant Topology** | `std::array<std::string, 5>`, `std::vector<std::string>`, C-style `const char*[]` | `std::array<std::string, 5>` | The plant has exactly 5 lines (`L01`–`L05`) and 3 shifts (`Morning`, `Afternoon`, `Night`). `std::array` enforces compile-time size with zero heap allocation while supporting STL algorithms (`std::find`). |
+| **Shift Aggregation** | `std::map<tuple, ShiftSummary>`, `std::unordered_map<tuple, ShiftSummary>` | `std::map<tuple, ShiftSummary>` | `std::map` produces deterministic, chronologically sorted `(Date, LineID, Shift)` reports without custom tuple hashers. `std::unordered_map` offers `O(1)` average lookup but yields unordered output and requires writing a custom `std::hash` for `std::tuple`. |

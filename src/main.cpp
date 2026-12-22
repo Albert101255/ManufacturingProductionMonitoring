@@ -575,7 +575,34 @@ void handleBenchmark() {
     printSeparator('-', 122);
     std::cout << "\n  Note: RptSpeedup(x) = Linear Avg / Binary Avg (repeated queries after sorting).\n"
               << "        1-QueryBin(us) = Sort Copy + Binary Avg (single ad-hoc query cost).\n\n"
-              << "  Complexity Summary:\n"
+              << "  Memory Footprint Benchmark (sizeof(ProductionRecord) = "
+              << (results.empty() ? sizeof(ProductionRecord) : results.front().recordStructBytes)
+              << " bytes):\n";
+
+    printSeparator('-', 96);
+    std::cout << std::right
+              << std::setw(10) << "Dataset"
+              << std::setw(20) << "Dataset Mem (KB)"
+              << std::setw(20) << "Linear Aux (KB)"
+              << std::setw(22) << "Sorted Copy (KB)"
+              << std::setw(22) << "Total Binary (KB)"
+              << '\n';
+    printSeparator('-', 96);
+    std::cout << std::fixed << std::setprecision(2);
+    for (const auto& r : results) {
+        double datasetKb = static_cast<double>(r.datasetMemoryBytes) / 1024.0;
+        double sortedCopyKb = static_cast<double>(r.sortedCopyMemoryBytes) / 1024.0;
+        double totalBinaryKb = datasetKb + sortedCopyKb;
+        std::cout << std::right
+                  << std::setw(10) << r.datasetSize
+                  << std::setw(20) << datasetKb
+                  << std::setw(20) << 0.00
+                  << std::setw(22) << sortedCopyKb
+                  << std::setw(22) << totalBinaryKb
+                  << '\n';
+    }
+    printSeparator('-', 96);
+    std::cout << "\n  Complexity Summary:\n"
               << "    Linear Search : Best Theta(n), Average Theta(n), Worst Theta(n) [scans all records for all matches], Space O(1) aux\n"
               << "    Binary Search : Search phase Theta(log n), Total O(log n + k) for k matches, Space O(n) for sorted copy\n"
               << "    Sort Overhead : O(n log n) one-time preprocessing cost before repeated binary searches\n";

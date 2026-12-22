@@ -8,6 +8,32 @@
 
 namespace mpm {
 
+namespace {
+
+std::size_t estimateStringHeapBytes(const std::string& s) {
+    const char* ptr = s.data();
+    const char* objBegin = reinterpret_cast<const char*>(&s);
+    const char* objEnd = reinterpret_cast<const char*>(&s + 1);
+    if (ptr >= objBegin && ptr < objEnd) {
+        return 0; // Short String Optimization (SSO): stored inline in std::string
+    }
+    return s.capacity() + 1;
+}
+
+} // namespace
+
+std::size_t estimateRecordsMemoryBytes(const std::vector<ProductionRecord>& records) {
+    std::size_t total = records.capacity() * sizeof(ProductionRecord);
+    for (const auto& rec : records) {
+        total += estimateStringHeapBytes(rec.lineId);
+        total += estimateStringHeapBytes(rec.machineId);
+        total += estimateStringHeapBytes(rec.shift);
+        total += estimateStringHeapBytes(rec.date);
+        total += estimateStringHeapBytes(rec.hour);
+    }
+    return total;
+}
+
 std::vector<ProductionRecord> generateSyntheticDataset(std::size_t count) {
     std::vector<ProductionRecord> dataset;
     dataset.reserve(count);
@@ -118,6 +144,10 @@ BenchmarkResult runSearchBenchmarkForSize(std::size_t datasetSize, int iteration
     result.binarySearchTotalUs =
         std::chrono::duration<double, std::micro>(binEnd - binStart).count();
     result.binarySearchAvgUs = result.binarySearchTotalUs / static_cast<double>(iterations);
+
+    result.recordStructBytes = sizeof(ProductionRecord);
+    result.datasetMemoryBytes = estimateRecordsMemoryBytes(dataset);
+    result.sortedCopyMemoryBytes = estimateRecordsMemoryBytes(sortedDataset);
 
     (void)sink;
     return result;

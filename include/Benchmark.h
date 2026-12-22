@@ -15,8 +15,17 @@ struct BenchmarkResult {
     double sortTimeUs = 0.0;
     double binarySearchTotalUs = 0.0;
     double binarySearchAvgUs = 0.0;
+    std::size_t recordStructBytes = 0;
+    std::size_t datasetMemoryBytes = 0;
+    std::size_t sortedCopyMemoryBytes = 0;
     bool resultsEquivalent = false;
 };
+
+/**
+ * @brief Estimates total memory footprint in bytes of a ProductionRecord vector,
+ *        including vector capacity and any heap-allocated string buffers beyond SSO.
+ */
+std::size_t estimateRecordsMemoryBytes(const std::vector<ProductionRecord>& records);
 
 /**
  * @brief Generates a deterministic synthetic dataset of the requested size

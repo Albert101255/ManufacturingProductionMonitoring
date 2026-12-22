@@ -456,10 +456,15 @@ std::vector<TestCaseResult> runAllTests() {
     for (std::size_t i = 0; i < stressSizes.size(); ++i) {
         std::size_t sz = stressSizes[i];
         BenchmarkResult br = runSearchBenchmarkForSize(sz, 100);
-        bool ok = (br.datasetSize == sz && br.resultsEquivalent);
+        bool ok = (br.datasetSize == sz &&
+                   br.resultsEquivalent &&
+                   br.recordStructBytes == sizeof(ProductionRecord) &&
+                   br.datasetMemoryBytes > 0 &&
+                   br.sortedCopyMemoryBytes > 0);
         std::ostringstream actualOss;
         actualOss << "Lin=" << br.linearSearchAvgUs << "us, Bin=" << br.binarySearchAvgUs
-                  << "us, Sort=" << br.sortTimeUs << "us, Equiv=" << (br.resultsEquivalent ? "true" : "false");
+                  << "us, Sort=" << br.sortTimeUs << "us, Mem=" << (br.datasetMemoryBytes / 1024)
+                  << "KB, Equiv=" << (br.resultsEquivalent ? "true" : "false");
         results.push_back(makeResult(
             "T-S0" + std::to_string(i + 1),
             "Stress test & search equivalence (" + std::to_string(sz) + " records)",
