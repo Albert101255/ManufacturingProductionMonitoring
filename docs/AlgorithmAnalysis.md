@@ -8,9 +8,9 @@
 - **Advantages:** Works on unsorted data; `O(1)` auxiliary space; zero preprocessing cost for single ad-hoc queries.
 - **Limitations:** Scans the entire dataset even when no records match.
 - **Time Complexity:**
-  - Best Case: `O(1)` (single-element dataset or early termination in single-match variants; for all-match retrieval, still inspects all `n` elements -> `Theta(n)`).
-  - Average Case: `O(n)`
-  - Worst Case: `O(n)`
+  - Best Case: `Θ(n)` (since this implementation collects **all** matching records, it always inspects all `n` elements even if the first record matches; a single-match variant could terminate in `O(1)`).
+  - Average Case: `Θ(n)`
+  - Worst Case: `Θ(n)`
 - **Space Complexity:** `O(1)` auxiliary (excluding `O(k)` output vector for `k` matches).
 
 ## 2. Binary Search (`binarySearchRecords`)
@@ -22,9 +22,9 @@
 - **Advantages:** `O(log n)` search time scales effortlessly to 100,000+ records (observed ~662x speedup over Linear Search at `n = 100,000`).
 - **Limitations:** Requires `O(n log n)` sorting preprocessing and `O(n)` extra memory for the sorted copy if the primary vector must remain unsorted.
 - **Time Complexity:**
-  - Best Case: `O(1)` (middle element matches and `k = 1`, or `O(log n)` for lower-bound convergence).
-  - Average Case: `O(log n)` to locate key (`O(log n + k)` to return all `k` matches).
-  - Worst Case: `O(log n)` to locate key (`O(log n + k)` to return all `k` matches).
+  - Best Case: `Θ(log n)` for the lower-bound search phase on nontrivial datasets (the `while (left < right)` loop always converges to the first matching position), plus `O(k)` to collect `k` matches.
+  - Average Case: `Θ(log n)` to locate key (`O(log n + k)` to return all `k` matches).
+  - Worst Case: `Θ(log n)` to locate key (`O(log n + k)` to return all `k` matches).
 - **Space Complexity:** `O(1)` auxiliary during search; `O(n)` for the sorted copy.
 
 ## 3. Selection Sort (`selectionSortLineRankings`)

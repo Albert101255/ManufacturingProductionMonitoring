@@ -66,21 +66,21 @@ const std::array<std::string, NUM_PRODUCTION_LINES>& ProductionManager::getProdu
     return productionLines_;
 }
 
-double ProductionManager::calculateTargetAchievement(int totalActual, int totalTarget) {
+double ProductionManager::calculateTargetAchievement(long long totalActual, long long totalTarget) {
     if (totalTarget <= 0) {
         return 0.0;
     }
     return (static_cast<double>(totalActual) / static_cast<double>(totalTarget)) * 100.0;
 }
 
-double ProductionManager::calculateRejectionPercentage(int totalRejected, int totalActual) {
+double ProductionManager::calculateRejectionPercentage(long long totalRejected, long long totalActual) {
     if (totalActual <= 0) {
         return 0.0;
     }
     return (static_cast<double>(totalRejected) / static_cast<double>(totalActual)) * 100.0;
 }
 
-std::string ProductionManager::classifyTargetStatus(int totalActual, int totalTarget) {
+std::string ProductionManager::classifyTargetStatus(long long totalActual, long long totalTarget) {
     if (totalActual > totalTarget) {
         return "Above Target";
     }

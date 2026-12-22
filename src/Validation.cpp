@@ -132,7 +132,8 @@ ValidationResult validateProductionRecord(
     if (record.accepted < 0 || record.rejected < 0) {
         return {false, "Accepted and rejected counts cannot be negative."};
     }
-    if (record.accepted + record.rejected != record.actual) {
+    if (static_cast<long long>(record.accepted) + static_cast<long long>(record.rejected) !=
+        static_cast<long long>(record.actual)) {
         return {false, "Accepted + Rejected must equal Actual production."};
     }
     if (record.downtimeMinutes < 0 || record.downtimeMinutes > MAX_HOURLY_DOWNTIME_MINUTES) {

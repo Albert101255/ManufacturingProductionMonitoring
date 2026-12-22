@@ -59,13 +59,13 @@ struct ShiftSummary {
     std::string lineId;
     std::string shift;
     int recordCount = 0;
-    int totalTarget = 0;
-    int totalActual = 0;
-    int totalAccepted = 0;
-    int totalRejected = 0;
-    int totalDowntime = 0;
+    long long totalTarget = 0;
+    long long totalActual = 0;
+    long long totalAccepted = 0;
+    long long totalRejected = 0;
+    long long totalDowntime = 0;
     double achievementPct = 0.0;
-    int productionDiff = 0;
+    long long productionDiff = 0;
     double rejectionPct = 0.0;
     std::string targetStatus;
     bool alertTriggered = false;
@@ -77,11 +77,11 @@ struct ShiftSummary {
 struct LineRanking {
     int rank = 0;
     std::string lineId;
-    int totalTarget = 0;
-    int totalActual = 0;
-    int totalAccepted = 0;
-    int totalRejected = 0;
-    int totalDowntime = 0;
+    long long totalTarget = 0;
+    long long totalActual = 0;
+    long long totalAccepted = 0;
+    long long totalRejected = 0;
+    long long totalDowntime = 0;
     double achievementPct = 0.0;
     double rejectionPct = 0.0;
 };

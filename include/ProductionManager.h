@@ -31,9 +31,9 @@ public:
     std::size_t loadSampleDataset();
 
     // Shift & Quality calculations
-    static double calculateTargetAchievement(int totalActual, int totalTarget);
-    static double calculateRejectionPercentage(int totalRejected, int totalActual);
-    static std::string classifyTargetStatus(int totalActual, int totalTarget);
+    static double calculateTargetAchievement(long long totalActual, long long totalTarget);
+    static double calculateRejectionPercentage(long long totalRejected, long long totalActual);
+    static std::string classifyTargetStatus(long long totalActual, long long totalTarget);
     static bool isRejectionAlert(double rejectionPct);
 
     ShiftSummary calculateShiftSummary(const std::string& date,

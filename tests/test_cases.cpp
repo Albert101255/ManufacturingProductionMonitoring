@@ -9,6 +9,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -93,26 +94,30 @@ std::vector<TestCaseResult> runAllTests() {
             ok));
     }
 
-    // T-N04: CSV export and escaping
+    // T-N04: CSV export and RFC-4180 escaping end-to-end row verification
     {
         ProductionManager mgr;
-        mgr.loadSampleDataset();
+        ProductionRecord specialRec{"L01", "M1,\"01\"", "Morning", "2026-12-22", "09:00-10:00", 100, 95, 90, 5, 15};
+        mgr.addRecord(specialRec, err);
         std::filesystem::create_directories("reports");
         const std::string csvPath = "reports/test_export_records.csv";
         bool exported = exportProductionRecordsCsv(csvPath, mgr.getAllRecords(), err);
         std::ifstream in(csvPath);
         std::string header;
+        std::string dataRow;
         std::getline(in, header);
-        std::string escaped = escapeCsvField("A,B\"C");
+        std::getline(in, dataRow);
+        const std::string expectedRow =
+            "L01,\"M1,\"\"01\"\"\",Morning,2026-12-22,09:00-10:00,100,95,90,5,15";
         bool ok = exported &&
                   header == "LineID,MachineID,Shift,Date,Hour,Target,Actual,Accepted,Rejected,Downtime" &&
-                  escaped == "\"A,B\"\"C\"";
+                  dataRow == expectedRow;
         results.push_back(makeResult(
             "T-N04",
-            "Export CSV with header & RFC-4180 escaping",
-            "20 sample records -> reports/test_export_records.csv",
-            "Exported=true, valid header & escaping",
-            exported ? "Exported=true, header verified" : ("Failed: " + err),
+            "Export CSV & verify escaped data row on disk",
+            "MachineID=M1,\"01\" -> reports/test_export_records.csv",
+            "Header & escaped row match RFC-4180",
+            exported ? ("Row=" + dataRow) : ("Failed: " + err),
             ok));
         std::remove(csvPath.c_str());
     }
@@ -136,6 +141,94 @@ std::vector<TestCaseResult> runAllTests() {
             "RecordAlerts=" + std::to_string(recAlerts.size()) +
                 ", ShiftAlerts=" + std::to_string(shiftAlerts.size()),
             ok));
+    }
+
+    // T-N06: Integration test for Line Rankings & Quality Alerts CSV exports + fileExists
+    {
+        ProductionManager mgr;
+        mgr.loadSampleDataset();
+        std::filesystem::create_directories("reports");
+        const std::string rankCsv = "reports/test_rankings.csv";
+        const std::string alertCsv = "reports/test_alerts.csv";
+
+        bool okRank = exportLineRankingsCsv(rankCsv, mgr.computeLineRankings(), err);
+        bool okAlert = exportQualityAlertsCsv(
+            alertCsv, mgr.getRecordLevelAlerts(), mgr.getShiftLevelAlerts(), err);
+
+        std::ifstream rIn(rankCsv);
+        std::string rHeader, rRow1;
+        std::getline(rIn, rHeader);
+        std::getline(rIn, rRow1);
+
+        std::ifstream aIn(alertCsv);
+        std::string aHeader, aRow1;
+        std::getline(aIn, aHeader);
+        std::getline(aIn, aRow1);
+
+        bool existsCheck = fileExists(rankCsv) && fileExists(alertCsv);
+        bool ok = okRank && okAlert && existsCheck &&
+                  rHeader.rfind("Rank,LineID,TotalTarget", 0) == 0 &&
+                  rRow1.rfind("1,L01,", 0) == 0 &&
+                  aHeader.rfind("AlertScope,LineID,MachineID", 0) == 0 &&
+                  aRow1.rfind("Hourly-Record,", 0) == 0;
+
+        results.push_back(makeResult(
+            "T-N06",
+            "Export Rankings & Alerts CSVs + fileExists check",
+            "20 sample records -> rankings & alerts CSVs",
+            "Both CSVs valid, fileExists=true",
+            ok ? "Rankings & Alerts CSVs verified" : "CSV verification failed",
+            ok));
+        std::remove(rankCsv.c_str());
+        std::remove(alertCsv.c_str());
+    }
+
+    // T-N07: End-to-end CLI workflow & overwrite-cancel integration test
+    {
+        std::filesystem::create_directories("reports");
+        const std::string inPath = "reports/cli_test_in.txt";
+        const std::string outPath = "reports/cli_test_out.txt";
+        const std::string expPath = "reports/cli_test_export.csv";
+
+        // Pre-create expPath to trigger overwrite warning, then answer 'n'
+        {
+            std::ofstream pre(expPath);
+            pre << "existing\n";
+        }
+        {
+            std::ofstream inFile(inPath);
+            inFile << "9\n5\n\n6\n7\n1\n" << expPath << "\nn\n11\n";
+        }
+
+        bool ok = false;
+        std::string actualMsg = "production_monitor binary not found";
+        if (fileExists("./production_monitor")) {
+            std::string cmd = "./production_monitor < " + inPath + " > " + outPath;
+            int rc = std::system(cmd.c_str());
+            std::ifstream outFile(outPath);
+            std::ostringstream buf;
+            buf << outFile.rdbuf();
+            std::string outStr = buf.str();
+
+            ok = (rc == 0) &&
+                 outStr.find("Loaded 20 new sample records") != std::string::npos &&
+                 outStr.find("PRODUCTION LINE RANKINGS") != std::string::npos &&
+                 outStr.find("QUALITY REJECTION ALERTS") != std::string::npos &&
+                 outStr.find("Export cancelled by user.") != std::string::npos &&
+                 outStr.find("Exiting Manufacturing Production Monitoring System.") != std::string::npos;
+            actualMsg = ok ? "CLI workflow & overwrite-cancel PASS" : "Unexpected CLI output";
+        }
+
+        results.push_back(makeResult(
+            "T-N07",
+            "End-to-end CLI workflow & overwrite-cancel check",
+            "Menu 9->5->6->7(cancel)->11",
+            "Exit=0, all menu outputs & cancel verified",
+            actualMsg,
+            ok));
+        std::remove(inPath.c_str());
+        std::remove(outPath.c_str());
+        std::remove(expPath.c_str());
     }
 
     // =========================================================================
@@ -334,6 +427,24 @@ std::vector<TestCaseResult> runAllTests() {
                 std::to_string(rankings[2].rank) + "," +
                 std::to_string(rankings[3].rank) + "," +
                 std::to_string(rankings[4].rank),
+            ok));
+    }
+
+    // T-B07: 64-bit totals prevent 32-bit int overflow
+    {
+        ProductionManager mgr;
+        mgr.addRecord({"L01", "M101", "Morning", "2026-12-22", "06:00-07:00", 1000000000, 1000000000, 1000000000, 0, 0}, err);
+        mgr.addRecord({"L01", "M101", "Morning", "2026-12-22", "07:00-08:00", 1000000000, 1000000000, 1000000000, 0, 0}, err);
+        mgr.addRecord({"L01", "M101", "Morning", "2026-12-22", "08:00-09:00", 1000000000, 1000000000, 1000000000, 0, 0}, err);
+        ShiftSummary s = mgr.calculateShiftSummary("2026-12-22", "L01", "Morning");
+        bool ok = (s.totalActual == 3000000000LL && s.totalTarget == 3000000000LL &&
+                   approxEqual(s.achievementPct, 100.0));
+        results.push_back(makeResult(
+            "T-B07",
+            "Boundary: 64-bit totals avoid 32-bit int overflow",
+            "3 x 1,000,000,000 actual units",
+            "totalActual=3000000000",
+            "totalActual=" + std::to_string(s.totalActual),
             ok));
     }
 

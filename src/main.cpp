@@ -120,7 +120,8 @@ void handleAddRecord(ProductionManager& manager) {
     while (true) {
         rec.accepted = promptInt("  Enter Accepted Count (0-" + std::to_string(rec.actual) + "): ", 0, rec.actual);
         rec.rejected = promptInt("  Enter Rejected Count (0-" + std::to_string(rec.actual) + "): ", 0, rec.actual);
-        if (rec.accepted + rec.rejected == rec.actual) {
+        if (static_cast<long long>(rec.accepted) + static_cast<long long>(rec.rejected) ==
+            static_cast<long long>(rec.actual)) {
             break;
         }
         std::cout << "  [Error] Accepted (" << rec.accepted << ") + Rejected (" << rec.rejected
@@ -542,37 +543,42 @@ void handleBenchmark() {
 
     auto results = runFullSearchBenchmarkSuite();
 
-    printSeparator('-', 106);
+    printSeparator('-', 122);
     std::cout << std::right
-              << std::setw(12) << "Dataset"
-              << std::setw(18) << "Linear Avg(us)"
-              << std::setw(18) << "Binary Avg(us)"
-              << std::setw(18) << "Sort Copy(us)"
-              << std::setw(16) << "Speedup(x)"
-              << "  " << std::left << std::setw(16) << "Equivalence"
+              << std::setw(10) << "Dataset"
+              << std::setw(17) << "Linear Avg(us)"
+              << std::setw(17) << "Binary Avg(us)"
+              << std::setw(17) << "Sort Copy(us)"
+              << std::setw(17) << "1-QueryBin(us)"
+              << std::setw(16) << "RptSpeedup(x)"
+              << "  " << std::left << std::setw(14) << "Equivalence"
               << '\n';
-    printSeparator('-', 106);
+    printSeparator('-', 122);
 
     std::cout << std::fixed << std::setprecision(3);
     for (const auto& r : results) {
-        double speedup = (r.binarySearchAvgUs > 0.0)
-                             ? (r.linearSearchAvgUs / r.binarySearchAvgUs)
-                             : 0.0;
+        double repeatedSpeedup = (r.binarySearchAvgUs > 0.0)
+                                     ? (r.linearSearchAvgUs / r.binarySearchAvgUs)
+                                     : 0.0;
+        double singleQueryBinaryUs = r.sortTimeUs + r.binarySearchAvgUs;
         std::cout << std::right
-                  << std::setw(12) << r.datasetSize
-                  << std::setw(18) << r.linearSearchAvgUs
-                  << std::setw(18) << r.binarySearchAvgUs
-                  << std::setw(18) << r.sortTimeUs
-                  << std::setw(16) << speedup
-                  << "  " << std::left << std::setw(16)
+                  << std::setw(10) << r.datasetSize
+                  << std::setw(17) << r.linearSearchAvgUs
+                  << std::setw(17) << r.binarySearchAvgUs
+                  << std::setw(17) << r.sortTimeUs
+                  << std::setw(17) << singleQueryBinaryUs
+                  << std::setw(16) << repeatedSpeedup
+                  << "  " << std::left << std::setw(14)
                   << (r.resultsEquivalent ? "PASS" : "FAIL")
                   << '\n';
     }
-    printSeparator('-', 106);
-    std::cout << "\n  Complexity Summary:\n"
-              << "    Linear Search : Best O(1), Average O(n), Worst O(n), Space O(1) aux\n"
-              << "    Binary Search : Best O(1), Average O(log n), Worst O(log n), Space O(n) for sorted copy\n"
-              << "    Sort Overhead : O(n log n) one-time cost before repeated binary searches\n";
+    printSeparator('-', 122);
+    std::cout << "\n  Note: RptSpeedup(x) = Linear Avg / Binary Avg (repeated queries after sorting).\n"
+              << "        1-QueryBin(us) = Sort Copy + Binary Avg (single ad-hoc query cost).\n\n"
+              << "  Complexity Summary:\n"
+              << "    Linear Search : Best Theta(n), Average Theta(n), Worst Theta(n) [scans all records for all matches], Space O(1) aux\n"
+              << "    Binary Search : Search phase Theta(log n), Total O(log n + k) for k matches, Space O(n) for sorted copy\n"
+              << "    Sort Overhead : O(n log n) one-time preprocessing cost before repeated binary searches\n";
 }
 
 void handleLoadSampleData(ProductionManager& manager) {
@@ -585,10 +591,10 @@ void handleLoadSampleData(ProductionManager& manager) {
 void handleStatistics(const ProductionManager& manager) {
     printSectionHeader("APPLICATION STATISTICS & DATA STRUCTURE SUMMARY");
     const auto& records = manager.getAllRecords();
-    int totalActual = 0;
-    int totalTarget = 0;
-    int totalRejected = 0;
-    int totalDowntime = 0;
+    long long totalActual = 0;
+    long long totalTarget = 0;
+    long long totalRejected = 0;
+    long long totalDowntime = 0;
     for (const auto& rec : records) {
         totalActual += rec.actual;
         totalTarget += rec.target;

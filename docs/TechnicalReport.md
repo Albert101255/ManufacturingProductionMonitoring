@@ -17,7 +17,7 @@ The application follows a modular layered architecture:
 - **Core Manager (`ProductionManager.h/.cpp`):** Manages `std::vector<ProductionRecord>`, computes shift summaries, alerts, and line rankings.
 - **Algorithms (`SearchAlgorithms.h/.cpp`, `SortingAlgorithms.h/.cpp`):** Implements Linear Search, manual Binary Search, and manual Selection Sort.
 - **Reporting & Benchmarking (`ReportGenerator.h/.cpp`, `Benchmark.h/.cpp`):** Handles CSV export and `std::chrono` performance benchmarks.
-- **CLI & Tests (`main.cpp`, `tests/`):** Interactive 11-option menu and 20-case automated test suite.
+- **CLI & Tests (`main.cpp`, `tests/`):** Interactive 11-option menu and 23-case automated test suite.
 
 ## 5. Data Structure Selection and Justification
 - `struct ProductionRecord`: Groups 10 hourly attributes with `O(1)` field access.
@@ -73,12 +73,13 @@ FUNCTION selectionSortLineRankings(rankings):
 
 ## 8. Implementation Details
 - Zero global variables; all state is encapsulated in `mpm::ProductionManager`.
+- 64-bit `long long` integer accumulators are used for aggregated totals (`totalTarget`, `totalActual`, `totalAccepted`, `totalRejected`, `totalDowntime`, `productionDiff`) in `ShiftSummary`, `LineRanking`, and application statistics, and `accepted + rejected == actual` validation is overflow-safe.
 - Division-by-zero guards return `0.0` when `totalTarget <= 0` or `totalActual <= 0`.
 - Input parsing uses `std::getline` + `std::stringstream` exclusively, avoiding `cin >>` / `getline` newline bugs.
 - CSV export implements RFC-4180 quoting/escaping for fields containing `,`, `"`, `\n`, or `\r`.
 
 ## 9. Test Cases
-All 20 automated test cases (5 Normal `T-N01..05`, 5 Empty/Invalid `T-E01..05`, 6 Boundary `T-B01..06`, 4 Stress `T-S01..04`) passed (`20 / 20 PASS`). See `docs/TestReport.md` for the full matrix.
+All 23 automated test cases (7 Normal `T-N01..07`, 5 Empty/Invalid `T-E01..05`, 7 Boundary `T-B01..07`, 4 Stress `T-S01..04`) passed (`23 / 23 PASS`). See `docs/TestReport.md` for the full matrix.
 
 ## 10. Performance Benchmarking
 Measured using `./production_monitor` (Menu Option 8, compiled with `g++ -std=c++17 -O2`, 500 search iterations per dataset, `std::chrono::steady_clock`, compiler optimization prevented via `volatile std::size_t sink`):
@@ -95,8 +96,8 @@ Measured using `./production_monitor` (Menu Option 8, compiled with `g++ -std=c+
 > - **Repeated searches after sorting:** Once the sorted copy is built, each Binary Search query takes `2.957 us` vs. `1,957.537 us` for Linear Search (**661.95x faster per query**).
 
 ## 11. Time and Space Complexity
-- **Linear Search:** Best `O(1)`, Average `O(n)`, Worst `O(n)`; Space `O(1)` aux.
-- **Binary Search:** Best `O(1)`, Average `O(log n)`, Worst `O(log n)` (plus `O(k)` to copy `k` matches); Space `O(n)` for sorted copy.
+- **Linear Search:** Best `Θ(n)`, Average `Θ(n)`, Worst `Θ(n)` (collects all matching records, so it always inspects the entire vector); Space `O(1)` aux.
+- **Binary Search:** Search phase `Θ(log n)` in Best, Average, and Worst cases (manual lower-bound binary search always converges to the first matching index), Total `O(log n + k)` to copy `k` matches; Space `O(n)` for sorted copy.
 - **Selection Sort:** `O(L^2)` where `L = 5` lines; Space `O(1)` aux.
 - **Sorting Prerequisite Cost:** `O(n log n)` time and `O(n)` space to build a sorted copy.
 
