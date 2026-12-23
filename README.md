@@ -24,7 +24,10 @@ An automotive manufacturing plant operates **five production lines (`L01`–`L05
 5. **Search by Machine, Date & Shift:** Compare **Linear Search** `O(n)` and manual **Binary Search** `O(log n + k)` on a composite-key sorted copy.
 6. **Export CSV:** Export all records, filtered date/shift records, shift summaries, line summaries, and quality alerts with RFC-4180 CSV escaping, automatic parent directory creation, and overwrite confirmation.
 
-> **Night-Shift Date Convention:** Night shifts (`22:00-06:00`), including post-midnight `00:00-06:00` slots, are recorded under the **shift start date** so all 8 hourly slots stay in a single shift summary. Shift input is case-insensitive (`morning` -> `Morning`).
+> **Conventions:**
+> - **Night-Shift Date:** Night shifts (`22:00-06:00`), including post-midnight `00:00-06:00` slots, are recorded under the **shift start date** so all 8 hourly slots stay in a single shift summary.
+> - **Case-Insensitive Input:** Shift names (`morning` → `Morning`) and Line/Machine IDs (`l01`/`m101` → `L01`/`M101`) are normalized automatically on entry, search, and filters.
+> - **Zero Target Display:** When `totalTarget <= 0`, Achievement % is displayed and exported as `N/A` instead of `0.00%`.
 
 ## 4. Technology Used
 - **Language:** C++17
@@ -104,10 +107,10 @@ cd build && ./test_runner
 ```
 
 ## 8. Main Menu Overview
-1. **Add Production Record** – Guided entry with 11-rule validation (case-insensitive shift input).
-2. **View All Production Records** – Display all records or filter by Line, Shift, or Date.
-3. **Search Production Records** – Linear Search, Binary Search, or side-by-side comparison.
-4. **Generate Shift Production Report** – Aggregated shift metrics with optional filters.
+1. **Add Production Record** – Guided entry with 11-rule validation (case-insensitive shift, line ID, and machine ID).
+2. **View All Production Records** – Display all records or filter by Line, Shift, or Date (case-insensitive).
+3. **Search Production Records** – Linear Search, Binary Search, or side-by-side comparison (case-insensitive IDs and shift).
+4. **Generate Shift Production Report** – Aggregated shift metrics with optional filters (case-insensitive line/shift; shows `N/A` achievement when target is 0).
 5. **View Production Line Rankings** – Manual Selection Sort ranking across all 5 lines (Achievement % desc, then Total Actual desc).
 6. **View Quality Rejection Alerts** – Separate hourly record-level and shift-level alerts (`> 5%`).
 7. **Export Production Data to CSV** – Export all records, date/shift-filtered records, line summaries, quality alerts, or shift summary reports to CSV (auto-creates parent directories).
@@ -123,6 +126,11 @@ cd build && ./test_runner
 
 **Shift Summary Output (`L01`, `Morning`, `2026-12-22`, 8 hourly slots):**
 - Total Target: `800`, Total Actual: `780`, Achievement: `97.50%`, Production Difference: `-20` (`Below Target`)
+
+**Latest Search Benchmark Snapshot (`g++ -std=c++17 -O2`, `n = 100,000`, 500 iterations):**
+- Linear Search: `1,452.736 us` avg (`0.00 KB` aux memory)
+- Binary Search: `0.731 us` avg (**~1,987x faster** for repeated queries; `111,110.888 us` one-time sort copy, `17,968.75 KB` extra memory)
+- See [docs/TechnicalReport.md](docs/TechnicalReport.md) for the full 100–100,000 timing and memory tables.
 
 ## 10. Known Limitations
 - Data is stored in-memory during runtime; persistence is achieved via CSV export rather than a database.
