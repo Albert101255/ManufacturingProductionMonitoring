@@ -17,12 +17,13 @@ The application follows a modular layered architecture:
 - **Core Manager (`ProductionManager.h/.cpp`):** Manages `std::vector<ProductionRecord>`, computes shift summaries, alerts, and line rankings.
 - **Algorithms (`SearchAlgorithms.h/.cpp`, `SortingAlgorithms.h/.cpp`):** Implements Linear Search, manual Binary Search, and manual Selection Sort.
 - **Reporting & Benchmarking (`ReportGenerator.h/.cpp`, `Benchmark.h/.cpp`):** Handles CSV export and `std::chrono` performance benchmarks.
-- **CLI & Tests (`main.cpp`, `tests/`):** Interactive 11-option menu and 23-case automated test suite.
+- **CLI & Tests (`main.cpp`, `tests/`):** Interactive 11-option menu and 26-case automated test suite.
 
 ## 5. Data Structure Selection and Justification
 - `struct ProductionRecord`: Groups 10 hourly attributes with `O(1)` field access.
 - `std::vector<ProductionRecord>`: Contiguous dynamic array offering `O(1)` random access (required for Binary Search), amortized `O(1)` append, and optimal cache locality.
 - `std::array<std::string, 5>`: Fixed-size representation of the 5 production lines (`L01`–`L05`) with zero heap overhead.
+- `std::unordered_set<std::string>`: Indexes `(machineId, date, shift, hour)` keys for average `O(1)` duplicate detection, using `O(n)` extra space.
 - `std::map<std::tuple<...>, ShiftSummary>`: Deterministic sorted aggregation by `(Date, LineID, Shift)`.
 - `std::ofstream` / `std::ifstream`: Buffered standard file I/O for CSV generation and overwrite checks.
 
