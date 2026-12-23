@@ -1,5 +1,9 @@
 # Technical Report: Manufacturing Production Monitoring System
 
+**Student Name:** `[Your Name]`  
+**Register Number:** `[Your Register Number]`  
+**Course:** Data Structures Using C++ (Level 1 – Question 1)  
+
 ## 1. Introduction
 Modern automotive manufacturing relies on accurate, hour-by-hour visibility across assembly lines and shifts. This project implements a C++17 terminal-based **Manufacturing Production Monitoring System** that records hourly machine outputs, computes shift performance, triggers quality alerts, ranks production lines, compares Linear vs. Binary Search, and exports Excel-compatible CSV reports.
 

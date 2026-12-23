@@ -2,7 +2,9 @@
 
 **Course / Domain:** Data Structures Using C++ (Q1 – Level 1 Industry-Oriented Problem Solving)  
 **Industry Context:** Automotive Manufacturing  
-**Language & Standard:** C++17 (GCC / G++, STL only)
+**Language & Standard:** C++17 (GCC / G++, STL only)  
+**Student Name:** `[Your Name]`  
+**Register Number:** `[Your Register Number]`  
 
 ---
 
@@ -68,6 +70,7 @@ ManufacturingProductionMonitoring/
     ├── AlgorithmAnalysis.md
     ├── BugReport.md
     ├── DataStructureAnalysis.md
+    ├── DemoTranscript.md
     ├── Requirements.md
     ├── TechnicalReport.md
     └── TestReport.md
@@ -115,7 +118,7 @@ cd build && ./test_runner
 6. **View Quality Rejection Alerts** – Separate hourly record-level and shift-level alerts (`> 5%`).
 7. **Export Production Data to CSV** – Export all records, date/shift-filtered records, line summaries, quality alerts, or shift summary reports to CSV (auto-creates parent directories).
 8. **Run Search Performance Benchmark** – Benchmark execution time and memory footprint across 100, 1,000, 10,000, and 100,000 synthetic records.
-9. **Load Sample Dataset** – Loads 20 realistic records from `data/sample_data.csv` (with embedded fallback) covering `L01`–`L05` and all 3 shifts.
+9. **Load Sample Dataset** – Loads 120 realistic records (5 lines × 3 shifts × 8 hours) from `data/sample_data.csv` covering `L01`–`L05` and all 3 shifts.
 10. **View Application Statistics** – Displays vector size/capacity and overall factory metrics.
 11. **Exit** – Cleanly terminates the application.
 
@@ -131,6 +134,7 @@ cd build && ./test_runner
 - Linear Search: `1,452.736 us` avg (`0.00 KB` aux memory)
 - Binary Search: `0.731 us` avg (**~1,987x faster** for repeated queries; `111,110.888 us` one-time sort copy, `17,968.75 KB` extra memory)
 - See [docs/TechnicalReport.md](docs/TechnicalReport.md) for the full 100–100,000 timing and memory tables.
+- See [docs/DemoTranscript.md](docs/DemoTranscript.md) for captured terminal output of the shift report, line rankings, quality alerts, search comparison, and CSV exports.
 
 ## 10. Known Limitations
 - Data is stored in-memory during runtime; persistence is achieved via CSV export rather than a database.

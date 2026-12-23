@@ -12,9 +12,9 @@
 | `T-N03` | Search valid records (Linear & Binary) | `M101, 2026-12-22, Morning` | 8 matches, Linear == Binary | Linear=8, Binary=8 | **PASS** |
 | `T-N04` | Export CSV & verify escaped data row on disk | `MachineID=M1,"01"` -> `reports/test_export_records.csv` | Header & escaped row match RFC-4180 | `L01,"M1,""01""",Morning,2026-12-22,09:00-10:00,100,95,90,5,15` | **PASS** |
 | `T-N05` | Distinguish record-level vs shift-level alerts | Slot1=10% (10/100), Slot2=0% (0/300), Shift=2.5% | RecordAlerts=1, ShiftAlerts=0 | RecordAlerts=1, ShiftAlerts=0 | **PASS** |
-| `T-N06` | Export Rankings & Alerts CSVs + `fileExists` check | 20 sample records -> rankings & alerts CSVs | Both CSVs valid, `fileExists=true` | Rankings (`1,L02`) & Alerts CSVs verified | **PASS** |
+| `T-N06` | Export Rankings & Alerts CSVs + `fileExists` check | 120 sample records -> rankings & alerts CSVs | Both CSVs valid, `fileExists=true` | Rankings (`1,L02`) & Alerts CSVs verified | **PASS** |
 | `T-N07` | End-to-end CLI workflow & overwrite-cancel check | Menu `9->5->6->7(cancel)->11` | Exit=0, all menu outputs & cancel verified | CLI workflow & overwrite-cancel PASS | **PASS** |
-| `T-N08` | Export Shift Summaries CSV & auto-create parent dir | 20 sample records -> `reports/auto_created_dir/shift_summaries.csv` | Directory created, Shift Summary CSV valid | Shift Summary CSV & dir creation PASS | **PASS** |
+| `T-N08` | Export Shift Summaries CSV & auto-create parent dir | 120 sample records -> `reports/auto_created_dir/shift_summaries.csv` | Directory created, Shift Summary CSV valid | Shift Summary CSV & dir creation PASS | **PASS** |
 | `T-N09` | Case-insensitive shift normalization | `morning`, `AFTERNOON`, `nIgHt` | Normalized to `Morning`, `Afternoon`, `Night` | All 3 normalized & accepted | **PASS** |
 | `T-N10` | Uppercase Machine/Line ID normalization & search | `l01`/`m101` then duplicate `L01`/`M101` | Stored as `L01`/`M101`, dup rejected, search=1 | Normalized, dup rejected, search=1 | **PASS** |
 | `T-E01` | Search an empty dataset | Empty vector, `(M101, 2026-12-22, Morning)` | 0 matches, no crash | Linear=0, Binary=0 | **PASS** |

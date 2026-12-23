@@ -383,6 +383,10 @@ void handleLineRankings(const ProductionManager& manager) {
         std::cout << "  [Error] Invalid Date format.\n";
         return;
     }
+    if (!filterDate.empty() && manager.getRecordsByDate(filterDate).empty()) {
+        std::cout << "  [Info] No production records found for date " << filterDate << ".\n";
+        return;
+    }
 
     auto rankings = manager.computeLineRankings(filterDate);
     std::cout << "  Ranking Criteria: 1) Target Achievement % (Desc)  2) Total Actual Production (Desc)\n";

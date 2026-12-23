@@ -175,7 +175,7 @@ std::vector<TestCaseResult> runAllTests() {
         results.push_back(makeResult(
             "T-N06",
             "Export Rankings & Alerts CSVs + fileExists check",
-            "20 sample records -> rankings & alerts CSVs",
+            "120 sample records -> rankings & alerts CSVs",
             "Both CSVs valid, fileExists=true",
             ok ? "Rankings & Alerts CSVs verified" : "CSV verification failed",
             ok));
@@ -211,7 +211,7 @@ std::vector<TestCaseResult> runAllTests() {
             std::string outStr = buf.str();
 
             ok = (rc == 0) &&
-                 outStr.find("Loaded 20 new sample records") != std::string::npos &&
+                 outStr.find("Loaded 120 new sample records") != std::string::npos &&
                  outStr.find("PRODUCTION LINE RANKINGS") != std::string::npos &&
                  outStr.find("QUALITY REJECTION ALERTS") != std::string::npos &&
                  outStr.find("Export cancelled by user.") != std::string::npos &&
@@ -247,11 +247,11 @@ std::vector<TestCaseResult> runAllTests() {
 
         bool ok = exported && fileExists(shiftCsv) &&
                   sHeader.rfind("Date,LineID,Shift,Slots,TotalTarget", 0) == 0 &&
-                  sRow1.find("L01,Morning") != std::string::npos;
+                  sRow1.find("L01,Afternoon") != std::string::npos;
         results.push_back(makeResult(
             "T-N08",
             "Export Shift Summaries CSV & auto-create parent dir",
-            "20 sample records -> reports/auto_created_dir/shift_summaries.csv",
+            "120 sample records -> reports/auto_created_dir/shift_summaries.csv",
             "Directory created, Shift Summary CSV valid",
             ok ? "Shift Summary CSV & dir creation PASS" : ("Failed: " + err),
             ok));

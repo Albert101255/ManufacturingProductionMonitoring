@@ -257,6 +257,9 @@ std::vector<LineRanking> ProductionManager::computeLineRankings(const std::strin
 std::size_t ProductionManager::loadSampleDataset() {
     std::vector<ProductionRecord> samples;
     std::ifstream csv("data/sample_data.csv");
+    if (!csv.is_open()) {
+        csv.open("../data/sample_data.csv");
+    }
     if (csv.is_open()) {
         std::string line;
         std::getline(csv, line); // skip header
