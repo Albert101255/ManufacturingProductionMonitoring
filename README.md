@@ -3,8 +3,8 @@
 **Course / Domain:** Data Structures Using C++ (Q1 – Level 1 Industry-Oriented Problem Solving)  
 **Industry Context:** Automotive Manufacturing  
 **Language & Standard:** C++17 (GCC / G++, STL only)  
-**Student Name:** `[Your Name]`  
-**Register Number:** `[Your Register Number]`  
+**Student Name:** Abraham Albert  
+**Register Number:** 601  
 
 ---
 

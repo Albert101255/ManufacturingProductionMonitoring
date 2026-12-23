@@ -1,7 +1,7 @@
 # Technical Report: Manufacturing Production Monitoring System
 
-**Student Name:** `[Your Name]`  
-**Register Number:** `[Your Register Number]`  
+**Student Name:** Abraham Albert  
+**Register Number:** 601  
 **Course:** Data Structures Using C++ (Level 1 – Question 1)  
 
 ## 1. Introduction
