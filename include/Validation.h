@@ -23,6 +23,7 @@ struct ValidationResult {
 };
 
 std::string trim(const std::string& str);
+std::string normalizeId(const std::string& id);
 std::string normalizeShift(const std::string& shift);
 std::string makeRecordKey(const ProductionRecord& record);
 

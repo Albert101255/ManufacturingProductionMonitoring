@@ -21,6 +21,14 @@ std::string trim(const std::string& str) {
     return std::string(first, last);
 }
 
+std::string normalizeId(const std::string& id) {
+    std::string cleaned = trim(id);
+    for (char& ch : cleaned) {
+        ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+    }
+    return cleaned;
+}
+
 std::string normalizeShift(const std::string& shift) {
     std::string cleaned = trim(shift);
     std::string lower;

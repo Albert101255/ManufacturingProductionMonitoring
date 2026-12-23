@@ -1,8 +1,8 @@
 # Automated Test Report
 
 **Executable:** `./test_runner` (compiled with `g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic`)  
-**Total Executed:** 26 (9 Normal, 5 Empty/Invalid, 7 Boundary, 5 Stress)  
-**Total Passed:** 26  
+**Total Executed:** 28 (10 Normal, 5 Empty/Invalid, 8 Boundary, 5 Stress)  
+**Total Passed:** 28  
 **Total Failed:** 0  
 
 | Test ID | Description | Input | Expected Result | Actual Result | Status |
@@ -16,6 +16,7 @@
 | `T-N07` | End-to-end CLI workflow & overwrite-cancel check | Menu `9->5->6->7(cancel)->11` | Exit=0, all menu outputs & cancel verified | CLI workflow & overwrite-cancel PASS | **PASS** |
 | `T-N08` | Export Shift Summaries CSV & auto-create parent dir | 20 sample records -> `reports/auto_created_dir/shift_summaries.csv` | Directory created, Shift Summary CSV valid | Shift Summary CSV & dir creation PASS | **PASS** |
 | `T-N09` | Case-insensitive shift normalization | `morning`, `AFTERNOON`, `nIgHt` | Normalized to `Morning`, `Afternoon`, `Night` | All 3 normalized & accepted | **PASS** |
+| `T-N10` | Uppercase Machine/Line ID normalization & search | `l01`/`m101` then duplicate `L01`/`M101` | Stored as `L01`/`M101`, dup rejected, search=1 | Normalized, dup rejected, search=1 | **PASS** |
 | `T-E01` | Search an empty dataset | Empty vector, `(M101, 2026-12-22, Morning)` | 0 matches, no crash | Linear=0, Binary=0 | **PASS** |
 | `T-E02` | Reject empty/whitespace Machine ID | `MachineID="   "` | Rejected with error | Rejected: Machine ID cannot be empty. | **PASS** |
 | `T-E03` | Reject invalid calendar dates | `2026-02-29` and `2026-13-01` | Both rejected | Both rejected | **PASS** |
@@ -28,6 +29,7 @@
 | `T-B05` | Boundary: Rank all 5 production lines (Selection Sort) | Sample dataset across `L01`–`L05` | 5 lines ranked descending by Achievement % | Count=5, Top=L02 | **PASS** |
 | `T-B06` | Boundary: Tied production line rankings (`1,1,3,4,4`) | `L01=100, L02=100, L03=50, L04=0, L05=0` | Ranks: `1, 1, 3, 4, 4` | Ranks: `1,1,3,4,4` | **PASS** |
 | `T-B07` | Boundary: 64-bit totals avoid 32-bit int overflow | `3 x 1,000,000,000` actual units | `totalActual=3000000000` | `totalActual=3000000000` | **PASS** |
+| `T-B08` | Boundary: Zero target with production shows `N/A` | `Target=0, Actual=50` | `AchievementPct=N/A`, `Above Target` | `AchievementPct=N/A` verified | **PASS** |
 | `T-S01` | Stress test & search equivalence (100 records) | 100 synthetic records | Equivalence=true, completes cleanly | Lin=0.78351us, Bin=0.51196us, Equiv=true | **PASS** |
 | `T-S02` | Stress test & search equivalence (1,000 records) | 1,000 synthetic records | Equivalence=true, completes cleanly | Lin=5.00392us, Bin=0.65152us, Equiv=true | **PASS** |
 | `T-S03` | Stress test & search equivalence (10,000 records) | 10,000 synthetic records | Equivalence=true, completes cleanly | Lin=79.1797us, Bin=1.07585us, Equiv=true | **PASS** |

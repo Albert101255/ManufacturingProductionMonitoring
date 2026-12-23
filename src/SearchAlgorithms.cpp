@@ -1,4 +1,5 @@
 #include "SearchAlgorithms.h"
+#include "Validation.h"
 
 #include <algorithm>
 #include <tuple>
@@ -37,11 +38,12 @@ std::vector<ProductionRecord> prepareSortedCopyForBinarySearch(
 std::vector<ProductionRecord> linearSearchRecords(
     const std::vector<ProductionRecord>& records,
     const SearchKey& key) {
+    SearchKey normKey{normalizeId(key.machineId), trim(key.date), normalizeShift(key.shift)};
     std::vector<ProductionRecord> matches;
     for (const auto& rec : records) {
-        if (rec.machineId == key.machineId &&
-            rec.date == key.date &&
-            rec.shift == key.shift) {
+        if (normalizeId(rec.machineId) == normKey.machineId &&
+            rec.date == normKey.date &&
+            rec.shift == normKey.shift) {
             matches.push_back(rec);
         }
     }
@@ -56,12 +58,14 @@ std::vector<ProductionRecord> binarySearchRecords(
         return matches;
     }
 
+    SearchKey normKey{normalizeId(key.machineId), trim(key.date), normalizeShift(key.shift)};
+
     // Manual binary search to find the first index >= key (lower bound)
     std::size_t left = 0;
     std::size_t right = sortedRecords.size();
     while (left < right) {
         std::size_t mid = left + (right - left) / 2;
-        if (compareRecordToKey(sortedRecords[mid], key) < 0) {
+        if (compareRecordToKey(sortedRecords[mid], normKey) < 0) {
             left = mid + 1;
         } else {
             right = mid;
@@ -70,7 +74,7 @@ std::vector<ProductionRecord> binarySearchRecords(
 
     // Collect all consecutive records matching the composite key
     for (std::size_t idx = left; idx < sortedRecords.size(); ++idx) {
-        if (compareRecordToKey(sortedRecords[idx], key) != 0) {
+        if (compareRecordToKey(sortedRecords[idx], normKey) != 0) {
             break;
         }
         matches.push_back(sortedRecords[idx]);

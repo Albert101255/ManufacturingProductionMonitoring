@@ -8,6 +8,7 @@
 #include <chrono>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -79,14 +80,14 @@ void handleAddRecord(ProductionManager& manager) {
     ProductionRecord rec;
 
     while (true) {
-        rec.lineId = promptNonEmptyLine("  Enter Line ID (e.g., L01): ");
+        rec.lineId = normalizeId(promptNonEmptyLine("  Enter Line ID (e.g., L01): "));
         if (isValidLineId(rec.lineId)) {
             break;
         }
         std::cout << "  [Error] Invalid Line ID. Must be one of L01..L05.\n";
     }
 
-    rec.machineId = promptNonEmptyLine("  Enter Machine ID (e.g., M101): ");
+    rec.machineId = normalizeId(promptNonEmptyLine("  Enter Machine ID (e.g., M101): "));
 
     while (true) {
         rec.shift = normalizeShift(promptNonEmptyLine("  Enter Shift (Morning / Afternoon / Night): "));
@@ -211,7 +212,7 @@ void handleSearchRecords(const ProductionManager& manager) {
     }
 
     SearchKey key;
-    key.machineId = promptNonEmptyLine("  Enter Machine ID (e.g., M101): ");
+    key.machineId = normalizeId(promptNonEmptyLine("  Enter Machine ID (e.g., M101): "));
     while (true) {
         key.date = promptNonEmptyLine("  Enter Date (YYYY-MM-DD): ");
         if (isValidDate(key.date)) {
@@ -343,6 +344,12 @@ void handleShiftReport(const ProductionManager& manager) {
 
     std::cout << std::fixed << std::setprecision(2);
     for (const auto& s : summaries) {
+        std::ostringstream achOss;
+        if (s.totalTarget > 0) {
+            achOss << std::fixed << std::setprecision(2) << s.achievementPct;
+        } else {
+            achOss << "N/A";
+        }
         std::cout << std::left
                   << std::setw(12) << s.date
                   << std::setw(6) << s.lineId
@@ -354,7 +361,7 @@ void handleShiftReport(const ProductionManager& manager) {
                   << std::setw(8) << s.totalAccepted
                   << std::setw(8) << s.totalRejected
                   << std::setw(9) << s.productionDiff
-                  << std::setw(9) << s.achievementPct
+                  << std::setw(9) << achOss.str()
                   << std::setw(9) << s.rejectionPct
                   << std::setw(8) << s.totalDowntime
                   << "  " << std::left << std::setw(14) << s.targetStatus
@@ -397,6 +404,12 @@ void handleLineRankings(const ProductionManager& manager) {
 
     std::cout << std::fixed << std::setprecision(2);
     for (const auto& lr : rankings) {
+        std::ostringstream achOss;
+        if (lr.totalTarget > 0) {
+            achOss << std::fixed << std::setprecision(2) << lr.achievementPct;
+        } else {
+            achOss << "N/A";
+        }
         std::cout << std::left
                   << std::setw(6) << lr.rank
                   << std::setw(8) << lr.lineId
@@ -405,7 +418,7 @@ void handleLineRankings(const ProductionManager& manager) {
                   << std::setw(10) << lr.totalActual
                   << std::setw(10) << lr.totalAccepted
                   << std::setw(10) << lr.totalRejected
-                  << std::setw(12) << lr.achievementPct
+                  << std::setw(12) << achOss.str()
                   << std::setw(12) << lr.rejectionPct
                   << std::setw(12) << lr.totalDowntime
                   << '\n';

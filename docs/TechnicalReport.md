@@ -17,7 +17,7 @@ The application follows a modular layered architecture:
 - **Core Manager (`ProductionManager.h/.cpp`):** Manages `std::vector<ProductionRecord>`, computes shift summaries, alerts, and line rankings.
 - **Algorithms (`SearchAlgorithms.h/.cpp`, `SortingAlgorithms.h/.cpp`):** Implements Linear Search, manual Binary Search, and manual Selection Sort.
 - **Reporting & Benchmarking (`ReportGenerator.h/.cpp`, `Benchmark.h/.cpp`):** Handles CSV export and `std::chrono` performance benchmarks.
-- **CLI & Tests (`main.cpp`, `tests/`):** Interactive 11-option menu and 26-case automated test suite.
+- **CLI & Tests (`main.cpp`, `tests/`):** Interactive 11-option menu and 28-case automated test suite.
 
 ## 5. Data Structure Selection and Justification
 - `struct ProductionRecord`: Groups 10 hourly attributes with `O(1)` field access.
@@ -114,7 +114,7 @@ FUNCTION getShiftSummaries(records, filterDate, filterLine, filterShift):
 - CSV export implements RFC-4180 quoting/escaping for fields containing `,`, `"`, `\n`, or `\r`.
 
 ## 9. Test Cases
-All 26 automated test cases (9 Normal `T-N01..09`, 5 Empty/Invalid `T-E01..05`, 7 Boundary `T-B01..07`, 5 Stress `T-S01..05`) passed (`26 / 26 PASS`). See `docs/TestReport.md` for the full matrix.
+All 28 automated test cases (10 Normal `T-N01..10`, 5 Empty/Invalid `T-E01..05`, 8 Boundary `T-B01..08`, 5 Stress `T-S01..05`) passed (`28 / 28 PASS`). See `docs/TestReport.md` for the full matrix.
 
 ## 10. Performance Benchmarking
 Measured using `./production_monitor` (Menu Option 8, compiled with `g++ -std=c++17 -O2`, 500 search iterations per dataset, `std::chrono::steady_clock`, compiler optimization prevented via `volatile std::size_t sink`):

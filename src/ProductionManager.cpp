@@ -13,6 +13,8 @@ ProductionManager::ProductionManager() : productionLines_(VALID_LINES) {}
 
 bool ProductionManager::addRecord(const ProductionRecord& record, std::string& errorMessage) {
     ProductionRecord normalized = record;
+    normalized.lineId = normalizeId(normalized.lineId);
+    normalized.machineId = normalizeId(normalized.machineId);
     normalized.shift = normalizeShift(normalized.shift);
 
     ValidationResult res = validateProductionRecord(normalized, recordKeys_);

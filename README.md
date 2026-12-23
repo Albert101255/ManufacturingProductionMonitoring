@@ -96,11 +96,11 @@ cmake --build build
 ./build/production_monitor
 ```
 
-### Running Automated Tests (26 / 26 cases)
+### Running Automated Tests (28 / 28 cases)
 ```bash
 make test
-# or with CMake:
-./build/test_runner
+# or with CMake (run from build/ so T-N07 finds ./production_monitor):
+cd build && ./test_runner
 ```
 
 ## 8. Main Menu Overview

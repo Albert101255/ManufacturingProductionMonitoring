@@ -277,6 +277,29 @@ std::vector<TestCaseResult> runAllTests() {
             ok));
     }
 
+    // T-N10: Case-insensitive Machine ID normalization & duplicate prevention
+    {
+        ProductionManager mgr;
+        ProductionRecord r1{"l01", "m101", "Morning", "2026-12-22", "06:00-07:00", 100, 100, 100, 0, 0};
+        ProductionRecord r2{"L01", "M101", "Morning", "2026-12-22", "06:00-07:00", 100, 100, 100, 0, 0};
+        bool addedFirst = mgr.addRecord(r1, err);
+        bool rejectedDup = !mgr.addRecord(r2, err);
+        auto lin = linearSearchRecords(mgr.getAllRecords(), {"m101", "2026-12-22", "morning"});
+        auto sorted = prepareSortedCopyForBinarySearch(mgr.getAllRecords());
+        auto bin = binarySearchRecords(sorted, {"m101", "2026-12-22", "morning"});
+        bool ok = addedFirst && rejectedDup &&
+                  mgr.getAllRecords()[0].machineId == "M101" &&
+                  mgr.getAllRecords()[0].lineId == "L01" &&
+                  lin.size() == 1 && bin.size() == 1;
+        results.push_back(makeResult(
+            "T-N10",
+            "Uppercase Machine/Line ID normalization & search",
+            "l01/m101 then duplicate L01/M101; search m101",
+            "Stored as L01/M101, dup rejected, search=1",
+            ok ? "Normalized, dup rejected, search=1" : "Check failed",
+            ok));
+    }
+
     // =========================================================================
     // B. EMPTY AND INVALID INPUT TESTS
     // =========================================================================
@@ -492,6 +515,28 @@ std::vector<TestCaseResult> runAllTests() {
             "totalActual=3000000000",
             "totalActual=" + std::to_string(s.totalActual),
             ok));
+    }
+
+    // T-B08: Zero target with actual production exports N/A achievement
+    {
+        ProductionManager mgr;
+        mgr.addRecord({"L01", "M101", "Morning", "2026-12-22", "06:00-07:00", 0, 50, 50, 0, 0}, err);
+        const std::string csvPath = "reports/test_zero_target_summary.csv";
+        bool exported = exportShiftSummariesCsv(csvPath, mgr.getShiftSummaries(), err);
+        std::ifstream in(csvPath);
+        std::string header, row;
+        std::getline(in, header);
+        std::getline(in, row);
+        bool ok = exported && row.find(",N/A,") != std::string::npos &&
+                  row.find("Above Target") != std::string::npos;
+        results.push_back(makeResult(
+            "T-B08",
+            "Boundary: Zero target with production shows N/A achievement",
+            "Target=0, Actual=50",
+            "AchievementPct=N/A, Above Target",
+            ok ? "AchievementPct=N/A verified" : ("Row=" + row),
+            ok));
+        std::remove(csvPath.c_str());
     }
 
     // =========================================================================

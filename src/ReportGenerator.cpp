@@ -112,8 +112,13 @@ bool exportShiftSummariesCsv(const std::string& filePath,
             << s.totalActual << ','
             << s.totalAccepted << ','
             << s.totalRejected << ','
-            << s.productionDiff << ','
-            << s.achievementPct << ','
+            << s.productionDiff << ',';
+        if (s.totalTarget > 0) {
+            out << s.achievementPct;
+        } else {
+            out << "N/A";
+        }
+        out << ','
             << s.rejectionPct << ','
             << s.totalDowntime << ','
             << escapeCsvField(s.targetStatus) << ','
@@ -148,8 +153,13 @@ bool exportLineRankingsCsv(const std::string& filePath,
             << lr.totalTarget << ','
             << lr.totalActual << ','
             << lr.totalAccepted << ','
-            << lr.totalRejected << ','
-            << lr.achievementPct << ','
+            << lr.totalRejected << ',';
+        if (lr.totalTarget > 0) {
+            out << lr.achievementPct;
+        } else {
+            out << "N/A";
+        }
+        out << ','
             << lr.rejectionPct << ','
             << lr.totalDowntime << '\n';
     }
