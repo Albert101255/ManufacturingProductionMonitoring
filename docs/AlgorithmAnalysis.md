@@ -19,7 +19,7 @@
 - **How it works:**
   1. Uses manual lower-bound binary search (`left = 0`, `right = n`, `mid = left + (right - left) / 2`) to locate the first index where `record >= key` in `O(log n)` comparisons.
   2. Scans forward from `left` while `record == key` to collect **all** matching hourly slots (`O(k)` for `k` matches).
-- **Advantages:** `O(log n)` search time scales effortlessly to 100,000+ records (observed ~958x speedup over Linear Search at `n = 100,000` in the `TechnicalReport.md` benchmark run).
+- **Advantages:** `O(log n)` search time scales effortlessly to 100,000+ records (observed ~1,987x speedup over Linear Search at `n = 100,000` in the `TechnicalReport.md` benchmark run).
 - **Limitations:** Requires `O(n log n)` sorting preprocessing and `O(n)` extra memory for the sorted copy if the primary vector must remain unsorted.
 - **Time Complexity:**
   - Best Case: `Θ(log n)` for the lower-bound search phase on nontrivial datasets (the `while (left < right)` loop always converges to the first matching position), plus `O(k)` to collect `k` matches.

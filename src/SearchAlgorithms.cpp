@@ -41,7 +41,7 @@ std::vector<ProductionRecord> linearSearchRecords(
     SearchKey normKey{normalizeId(key.machineId), trim(key.date), normalizeShift(key.shift)};
     std::vector<ProductionRecord> matches;
     for (const auto& rec : records) {
-        if (normalizeId(rec.machineId) == normKey.machineId &&
+        if (rec.machineId == normKey.machineId &&
             rec.date == normKey.date &&
             rec.shift == normKey.shift) {
             matches.push_back(rec);

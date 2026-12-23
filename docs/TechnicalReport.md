@@ -123,10 +123,10 @@ Measured using `./production_monitor` (Menu Option 8, compiled with `g++ -std=c+
 
 | Dataset Size | Linear Avg (us) | Binary Avg (us) | Sort Copy (us) | Repeated-Query Speedup (x) | Equivalence |
 |---:|---:|---:|---:|---:|---|
-| 100 | 0.720 | 0.864 | 56.773 | 0.834 | PASS |
-| 1,000 | 8.096 | 1.376 | 1,305.246 | 5.883 | PASS |
-| 10,000 | 127.026 | 0.569 | 11,102.493 | 223.376 | PASS |
-| 100,000 | 1,909.195 | 1.993 | 139,781.588 | 957.774 | PASS |
+| 100 | 1.538 | 0.596 | 158.081 | 2.579 | PASS |
+| 1,000 | 5.939 | 0.604 | 919.641 | 9.827 | PASS |
+| 10,000 | 63.355 | 0.704 | 9,511.249 | 90.013 | PASS |
+| 100,000 | 1,452.736 | 0.731 | 111,110.888 | 1,986.582 | PASS |
 
 ### Memory Footprint Benchmark (`sizeof(ProductionRecord) = 184 bytes`)
 
@@ -138,8 +138,8 @@ Measured using `./production_monitor` (Menu Option 8, compiled with `g++ -std=c+
 | 100,000 | 17,968.75 | 0.00 | 17,968.75 | 35,937.50 |
 
 > **Important Distinction (Single Search vs. Repeated Searches):**  
-> - **Single ad-hoc search on unsorted data:** Binary Search requires paying the `Sort Copy` preprocessing cost (`139,781.588 us` at `n = 100,000`) plus the search (`1.993 us`), totaling `139,783.581 us` — which is ~73x slower than a single Linear Search (`1,909.195 us`), and temporarily doubles memory usage (`35,937.50 KB` vs `17,968.75 KB`).  
-> - **Repeated searches after sorting:** Once the sorted copy is built, each Binary Search query takes `1.993 us` vs. `1,909.195 us` for Linear Search (**957.77x faster per query**).
+> - **Single ad-hoc search on unsorted data:** Binary Search requires paying the `Sort Copy` preprocessing cost (`111,110.888 us` at `n = 100,000`) plus the search (`0.731 us`), totaling `111,111.619 us` — which is ~76x slower than a single Linear Search (`1,452.736 us`), and temporarily doubles memory usage (`35,937.50 KB` vs `17,968.75 KB`).  
+> - **Repeated searches after sorting:** Once the sorted copy is built, each Binary Search query takes `0.731 us` vs. `1,452.736 us` for Linear Search (**1,986.58x faster per query**).
 
 ## 11. Time and Space Complexity
 - **Linear Search:** Best `Θ(n)`, Average `Θ(n)`, Worst `Θ(n)` (collects all matching records, so it always inspects the entire vector); Space `O(1)` aux.
@@ -148,7 +148,7 @@ Measured using `./production_monitor` (Menu Option 8, compiled with `g++ -std=c+
 - **Sorting Prerequisite Cost:** `O(n log n)` time and `O(n)` space to build a sorted copy.
 
 ## 12. Results and Discussion
-For a **single** query on unsorted records, Linear Search is always faster because it avoids the `O(n log n)` sorting overhead (`1,909.195 us` vs. `139,783.581 us` total at `n = 100,000`) and uses `0.00 KB` auxiliary memory. However, for **repeated** queries on a static or infrequently updated dataset, Binary Search's `O(log n)` lookup (`1.993 us` at `n = 100,000`) quickly amortizes the `139.78 ms` sort cost: breaking even after roughly **74 queries** (`139,781.588 / (1,909.195 - 1.993) ≈ 73.3`), at the cost of `17,968.75 KB` additional memory for the sorted copy.
+For a **single** query on unsorted records, Linear Search is always faster because it avoids the `O(n log n)` sorting overhead (`1,452.736 us` vs. `111,111.619 us` total at `n = 100,000`) and uses `0.00 KB` auxiliary memory. However, for **repeated** queries on a static or infrequently updated dataset, Binary Search's `O(log n)` lookup (`0.731 us` at `n = 100,000`) quickly amortizes the `111.11 ms` sort cost: breaking even after roughly **77 queries** (`111,110.888 / (1,452.736 - 0.731) ≈ 76.5`), at the cost of `17,968.75 KB` additional memory for the sorted copy.
 
 ## 13. Limitations
 - In-memory storage only (no persistent database engine).

@@ -164,7 +164,7 @@ void handleViewRecords(const ProductionManager& manager) {
             printRecordsTable(manager.getAllRecords());
             break;
         case 2: {
-            std::string line = promptNonEmptyLine("  Enter Line ID (L01-L05): ");
+            std::string line = normalizeId(promptNonEmptyLine("  Enter Line ID (L01-L05): "));
             if (!isValidLineId(line)) {
                 std::cout << "  [Error] Invalid Line ID.\n";
                 return;
@@ -305,7 +305,7 @@ void handleShiftReport(const ProductionManager& manager) {
         std::cout << "  [Error] Invalid Date format.\n";
         return;
     }
-    std::string filterLine = promptLine("  Filter by Line ID (L01-L05, or leave blank for all): ");
+    std::string filterLine = normalizeId(promptLine("  Filter by Line ID (L01-L05, or leave blank for all): "));
     if (!filterLine.empty() && !isValidLineId(filterLine)) {
         std::cout << "  [Error] Invalid Line ID.\n";
         return;
