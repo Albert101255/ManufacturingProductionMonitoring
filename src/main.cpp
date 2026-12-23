@@ -374,7 +374,8 @@ void handleShiftReport(const ProductionManager& manager) {
 void handleLineRankings(const ProductionManager& manager) {
     printSectionHeader("PRODUCTION LINE RANKINGS (SELECTION SORT)");
     if (manager.getRecordCount() == 0) {
-        std::cout << "  [Info] No records available. All lines currently have 0 production.\n";
+        std::cout << "  [Info] No records available. Add records or load sample data first.\n";
+        return;
     }
 
     std::string filterDate = promptLine("  Filter by Date (YYYY-MM-DD, or leave blank for all dates): ");
@@ -518,6 +519,10 @@ void handleCsvExport(const ProductionManager& manager) {
 
     switch (choice) {
         case 1:
+            if (manager.getRecordCount() == 0) {
+                std::cout << "  [Warning] No production records to export. Nothing written.\n";
+                return;
+            }
             ok = exportProductionRecordsCsv(filePath, manager.getAllRecords(), err);
             break;
         case 2: {
@@ -526,7 +531,12 @@ void handleCsvExport(const ProductionManager& manager) {
                 std::cout << "  [Error] Invalid Date.\n";
                 return;
             }
-            ok = exportProductionRecordsCsv(filePath, manager.getRecordsByDate(date), err);
+            auto filtered = manager.getRecordsByDate(date);
+            if (filtered.empty()) {
+                std::cout << "  [Warning] No records found for date " << date << ". Nothing written.\n";
+                return;
+            }
+            ok = exportProductionRecordsCsv(filePath, filtered, err);
             break;
         }
         case 3: {
@@ -535,19 +545,40 @@ void handleCsvExport(const ProductionManager& manager) {
                 std::cout << "  [Error] Invalid Shift.\n";
                 return;
             }
-            ok = exportProductionRecordsCsv(filePath, manager.getRecordsByShift(shift), err);
+            auto filtered = manager.getRecordsByShift(shift);
+            if (filtered.empty()) {
+                std::cout << "  [Warning] No records found for shift " << shift << ". Nothing written.\n";
+                return;
+            }
+            ok = exportProductionRecordsCsv(filePath, filtered, err);
             break;
         }
         case 4:
+            if (manager.getRecordCount() == 0) {
+                std::cout << "  [Warning] No production records available for line rankings. Nothing written.\n";
+                return;
+            }
             ok = exportLineRankingsCsv(filePath, manager.computeLineRankings(), err);
             break;
-        case 5:
-            ok = exportQualityAlertsCsv(
-                filePath, manager.getRecordLevelAlerts(), manager.getShiftLevelAlerts(), err);
+        case 5: {
+            auto recAlerts = manager.getRecordLevelAlerts();
+            auto shiftAlerts = manager.getShiftLevelAlerts();
+            if (recAlerts.empty() && shiftAlerts.empty()) {
+                std::cout << "  [Info] No quality alerts (>5%) to export. Nothing written.\n";
+                return;
+            }
+            ok = exportQualityAlertsCsv(filePath, recAlerts, shiftAlerts, err);
             break;
-        case 6:
-            ok = exportShiftSummariesCsv(filePath, manager.getShiftSummaries(), err);
+        }
+        case 6: {
+            auto summaries = manager.getShiftSummaries();
+            if (summaries.empty()) {
+                std::cout << "  [Warning] No shift summaries to export. Nothing written.\n";
+                return;
+            }
+            ok = exportShiftSummariesCsv(filePath, summaries, err);
             break;
+        }
         default:
             break;
     }

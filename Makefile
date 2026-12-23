@@ -20,7 +20,7 @@ $(APP_BIN): src/main.cpp $(CORE_SRCS)
 $(TEST_BIN): tests/test_main.cpp tests/test_cases.cpp $(CORE_SRCS)
 	$(CXX) $(CXXFLAGS) -o $@ $^
 
-test: $(TEST_BIN)
+test: $(APP_BIN) $(TEST_BIN)
 	./$(TEST_BIN)
 
 clean:

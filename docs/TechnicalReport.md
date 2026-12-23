@@ -137,6 +137,8 @@ Measured using `./production_monitor` (Menu Option 8, compiled with `g++ -std=c+
 | 10,000 | 1,796.88 | 0.00 | 1,796.88 | 3,593.75 |
 | 100,000 | 17,968.75 | 0.00 | 17,968.75 | 35,937.50 |
 
+> **Note on Duplicate-Key Index Memory:** The table above measures the `std::vector<ProductionRecord>` dataset and sorted copy used by the search benchmark; it **excludes** the `std::unordered_set<std::string>` duplicate-key index (`recordKeys_`) maintained by `ProductionManager` during live insertion (`O(n)` extra memory).
+
 > **Important Distinction (Single Search vs. Repeated Searches):**  
 > - **Single ad-hoc search on unsorted data:** Binary Search requires paying the `Sort Copy` preprocessing cost (`111,110.888 us` at `n = 100,000`) plus the search (`0.731 us`), totaling `111,111.619 us` — which is ~76x slower than a single Linear Search (`1,452.736 us`), and temporarily doubles memory usage (`35,937.50 KB` vs `17,968.75 KB`).  
 > - **Repeated searches after sorting:** Once the sorted copy is built, each Binary Search query takes `0.731 us` vs. `1,452.736 us` for Linear Search (**1,986.58x faster per query**).

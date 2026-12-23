@@ -38,3 +38,8 @@
 - **Limitations:** `O(L^2)` comparisons; unsuitable for very large arrays, but ideal for `L = 5` production lines (only `5 * 4 / 2 = 10` comparisons).
 - **Time Complexity:** Best `O(L^2)`, Average `O(L^2)`, Worst `O(L^2)` (with `L = 5`, constant `O(1)`).
 - **Space Complexity:** `O(1)` auxiliary (in-place).
+
+## 4. Line Ranking Aggregation (`computeLineRankings`)
+- **How it works:** Before calling `selectionSortLineRankings`, `computeLineRankings` iterates over the `L = 5` production lines and scans `records_` to accumulate each line's totals, achievement %, and rejection %.
+- **Time Complexity:** `O(L × n)` for aggregation + `O(L²)` for Selection Sort (`O(L × n + L²)` total). With large `n` and fixed `L = 5`, the aggregation scan dominates runtime.
+- **Space Complexity:** `O(L)` (`O(1)` constant for 5 lines).
