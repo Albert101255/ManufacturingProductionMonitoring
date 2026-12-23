@@ -11,10 +11,10 @@ An automotive manufacturing plant operates **five production lines (`L01`–`L05
 
 ## 2. Project Objectives
 - Demonstrate clean C++17 modular design without external dependencies.
-- Apply and justify core data structures (`struct`, `std::vector`, `std::array`, `std::fstream`).
+- Apply and justify core data structures (`struct`, `std::vector`, `std::array`, `std::unordered_set`, `std::map`, `std::fstream`).
 - Manually implement **Selection Sort** (line ranking) and **Binary Search** (composite-key lookup) alongside **Linear Search**.
-- Enforce strict input validation and boundary-safe arithmetic (zero target, zero actual, 5% threshold, 0–60 min downtime).
-- Measure real execution times with `std::chrono` across 100 to 100,000 records.
+- Enforce strict input validation, `O(1)` duplicate detection, and boundary-safe arithmetic (zero target, zero actual, 5% threshold, 0–60 min downtime).
+- Measure real execution times (`std::chrono`) and memory footprints across 100 to 100,000 records.
 
 ## 3. Functional Requirements
 1. **Store Hourly Records:** Add, view, filter (by line, shift, date), and count `ProductionRecord` entries in `std::vector<ProductionRecord>`.
@@ -29,7 +29,7 @@ An automotive manufacturing plant operates **five production lines (`L01`–`L05
 ## 4. Technology Used
 - **Language:** C++17
 - **Compiler:** GCC / G++ (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
-- **Standard Library:** `<vector>`, `<array>`, `<string>`, `<algorithm>`, `<fstream>`, `<chrono>`, `<iomanip>`, `<map>`, `<sstream>`
+- **Standard Library:** `<vector>`, `<array>`, `<unordered_set>`, `<map>`, `<string>`, `<algorithm>`, `<fstream>`, `<filesystem>`, `<chrono>`, `<iomanip>`, `<sstream>`
 - **Build Systems:** `Makefile` and `CMakeLists.txt`
 
 ## 5. System Architecture
@@ -63,6 +63,7 @@ ManufacturingProductionMonitoring/
 ├── reports/
 └── docs/
     ├── AlgorithmAnalysis.md
+    ├── BugReport.md
     ├── DataStructureAnalysis.md
     ├── Requirements.md
     ├── TechnicalReport.md
@@ -71,11 +72,13 @@ ManufacturingProductionMonitoring/
 
 ## 6. Data Structures & Algorithms Summary
 - **`struct ProductionRecord`**: Models one machine's hourly production slot.
-- **`std::vector<ProductionRecord>`**: Dynamic contiguous storage for hourly records.
+- **`std::vector<ProductionRecord>`**: Dynamic contiguous storage for hourly records (`O(1)` random access).
 - **`std::array<std::string, 5>`**: Fixed-size representation of the 5 production lines (`L01`–`L05`).
-- **`std::ofstream` / `std::ifstream`**: Standard file streams for CSV export and existence checks.
-- **Linear Search**: Sequential scan over unsorted records (`O(n)` worst-case).
-- **Binary Search**: Manual lower-bound binary search over a composite-key sorted copy (`O(log n)` lookup + `O(k)` match collection).
+- **`std::unordered_set<std::string>`**: `O(1)` average duplicate-key index on `(MachineID, Date, Shift, Hour)` for linear-time bulk insertion.
+- **`std::map<std::tuple<...>, ShiftSummary>`**: Deterministic sorted aggregation by `(Date, LineID, Shift)`.
+- **`std::ofstream` / `std::ifstream` + `std::filesystem`**: Standard file streams with RFC-4180 escaping and automatic parent directory creation.
+- **Linear Search**: Sequential scan over unsorted records (`Θ(n)` to collect all matches, `O(1)` aux space).
+- **Binary Search**: Manual lower-bound binary search over a composite-key sorted copy (`Θ(log n)` lookup + `O(k)` match collection).
 - **Selection Sort**: Manual in-place sorting for ranking the 5 production lines (`O(L^2)` where `L = 5`).
 
 ## 7. Build & Execution Instructions
@@ -93,7 +96,7 @@ cmake --build build
 ./build/production_monitor
 ```
 
-### Running Automated Tests
+### Running Automated Tests (26 / 26 cases)
 ```bash
 make test
 # or with CMake:
@@ -101,15 +104,15 @@ make test
 ```
 
 ## 8. Main Menu Overview
-1. **Add Production Record** – Guided entry with 11-rule validation.
+1. **Add Production Record** – Guided entry with 11-rule validation (case-insensitive shift input).
 2. **View All Production Records** – Display all records or filter by Line, Shift, or Date.
 3. **Search Production Records** – Linear Search, Binary Search, or side-by-side comparison.
 4. **Generate Shift Production Report** – Aggregated shift metrics with optional filters.
-5. **View Production Line Rankings** – Manual Selection Sort ranking across all 5 lines.
+5. **View Production Line Rankings** – Manual Selection Sort ranking across all 5 lines (Achievement % desc, then Total Actual desc).
 6. **View Quality Rejection Alerts** – Separate hourly record-level and shift-level alerts (`> 5%`).
-7. **Export Production Data to CSV** – Export records, summaries, or alerts to CSV.
-8. **Run Search Performance Benchmark** – Benchmark 100, 1,000, 10,000, and 100,000 synthetic records.
-9. **Load Sample Dataset** – Loads 20 realistic records covering `L01`–`L05` and all 3 shifts.
+7. **Export Production Data to CSV** – Export all records, date/shift-filtered records, line summaries, quality alerts, or shift summary reports to CSV (auto-creates parent directories).
+8. **Run Search Performance Benchmark** – Benchmark execution time and memory footprint across 100, 1,000, 10,000, and 100,000 synthetic records.
+9. **Load Sample Dataset** – Loads 20 realistic records from `data/sample_data.csv` (with embedded fallback) covering `L01`–`L05` and all 3 shifts.
 10. **View Application Statistics** – Displays vector size/capacity and overall factory metrics.
 11. **Exit** – Cleanly terminates the application.
 
