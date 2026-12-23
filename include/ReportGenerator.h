@@ -14,6 +14,10 @@ bool exportProductionRecordsCsv(const std::string& filePath,
                                 const std::vector<ProductionRecord>& records,
                                 std::string& errorMessage);
 
+bool exportShiftSummariesCsv(const std::string& filePath,
+                             const std::vector<ShiftSummary>& summaries,
+                             std::string& errorMessage);
+
 bool exportLineRankingsCsv(const std::string& filePath,
                            const std::vector<LineRanking>& rankings,
                            std::string& errorMessage);

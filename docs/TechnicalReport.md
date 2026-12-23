@@ -4,7 +4,7 @@
 Modern automotive manufacturing relies on accurate, hour-by-hour visibility across assembly lines and shifts. This project implements a C++17 terminal-based **Manufacturing Production Monitoring System** that records hourly machine outputs, computes shift performance, triggers quality alerts, ranks production lines, compares Linear vs. Binary Search, and exports Excel-compatible CSV reports.
 
 ## 2. Problem Definition
-A plant operates **5 production lines (`L01`–`L05`)** across **3 eight-hour shifts (`Morning`, `Afternoon`, `Night`)**. Each hourly slot captures: Line ID, Machine ID, Shift, Date, Hour, Target, Actual Production, Accepted Count, Rejected Count, and Downtime (minutes). The system must store and validate these records, compute shift achievement and rejection rates, flag rejection rates strictly above `5%`, rank all five lines, search by `(MachineID, Date, Shift)`, export CSVs, and benchmark search performance.
+A plant operates **5 production lines (`L01`–`L05`)** across **3 eight-hour shifts (`Morning`, `Afternoon`, `Night`)**. Each hourly slot captures: Line ID, Machine ID, Shift, Date, Hour, Target, Actual Production, Accepted Count, Rejected Count, and Downtime (minutes). Night-shift records (`22:00-06:00`, including post-midnight `00:00-06:00` slots) are keyed to their **shift start date** so all 8 hours of a shift aggregate into a single shift summary. The system must store and validate these records, compute shift achievement and rejection rates, flag rejection rates strictly above `5%`, rank all five lines, search by `(MachineID, Date, Shift)`, export CSVs, and benchmark search performance.
 
 ## 3. Requirements Analysis
 - **Functional:** Record storage & filtering; shift totals & target achievement; record-level and shift-level quality alerts (`> 5%`); manual Selection Sort ranking; Linear and manual Binary Search; CSV export.
@@ -31,7 +31,7 @@ The application follows a modular layered architecture:
 ## 6. Algorithm Design
 - **Linear Search:** Scans `records_` sequentially for `(machineId, date, shift)` matches.
 - **Binary Search:** Sorts a separate copy by `(machineId, date, shift, hour)` to preserve original insertion order, then runs manual lower-bound binary search to locate the first match in `O(log n)` and collects all `k` matching hourly slots.
-- **Selection Sort:** Manually ranks all 5 lines by `totalActual` descending, then `achievementPct` descending, assigning identical ranks to ties.
+- **Selection Sort:** Manually ranks all 5 lines by `achievementPct` descending, then `totalActual` descending, assigning identical ranks to ties.
 
 ## 7. Pseudocode
 
@@ -113,7 +113,7 @@ FUNCTION getShiftSummaries(records, filterDate, filterLine, filterShift):
 - CSV export implements RFC-4180 quoting/escaping for fields containing `,`, `"`, `\n`, or `\r`.
 
 ## 9. Test Cases
-All 23 automated test cases (7 Normal `T-N01..07`, 5 Empty/Invalid `T-E01..05`, 7 Boundary `T-B01..07`, 4 Stress `T-S01..04`) passed (`23 / 23 PASS`). See `docs/TestReport.md` for the full matrix.
+All 26 automated test cases (9 Normal `T-N01..09`, 5 Empty/Invalid `T-E01..05`, 7 Boundary `T-B01..07`, 5 Stress `T-S01..05`) passed (`26 / 26 PASS`). See `docs/TestReport.md` for the full matrix.
 
 ## 10. Performance Benchmarking
 Measured using `./production_monitor` (Menu Option 8, compiled with `g++ -std=c++17 -O2`, 500 search iterations per dataset, `std::chrono::steady_clock`, compiler optimization prevented via `volatile std::size_t sink`):

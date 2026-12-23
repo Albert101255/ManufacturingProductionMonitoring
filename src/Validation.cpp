@@ -21,6 +21,29 @@ std::string trim(const std::string& str) {
     return std::string(first, last);
 }
 
+std::string normalizeShift(const std::string& shift) {
+    std::string cleaned = trim(shift);
+    std::string lower;
+    lower.reserve(cleaned.size());
+    for (unsigned char ch : cleaned) {
+        lower.push_back(static_cast<char>(std::tolower(ch)));
+    }
+    if (lower == "morning") {
+        return "Morning";
+    }
+    if (lower == "afternoon") {
+        return "Afternoon";
+    }
+    if (lower == "night") {
+        return "Night";
+    }
+    return cleaned;
+}
+
+std::string makeRecordKey(const ProductionRecord& record) {
+    return record.machineId + '\x1F' + record.date + '\x1F' + record.shift + '\x1F' + record.hour;
+}
+
 bool isValidLineId(const std::string& lineId) {
     return std::find(VALID_LINES.begin(), VALID_LINES.end(), lineId) != VALID_LINES.end();
 }
@@ -104,10 +127,14 @@ bool isDuplicateRecord(const ProductionRecord& candidate,
     return false;
 }
 
-ValidationResult validateProductionRecord(
-    const ProductionRecord& record,
-    const std::vector<ProductionRecord>& existingRecords) {
+bool isDuplicateRecord(const ProductionRecord& candidate,
+                       const std::unordered_set<std::string>& existingKeys) {
+    return existingKeys.find(makeRecordKey(candidate)) != existingKeys.end();
+}
 
+namespace {
+
+ValidationResult validateRecordFields(const ProductionRecord& record) {
     if (!isValidLineId(record.lineId)) {
         return {false, "Invalid Line ID. Supported lines: L01, L02, L03, L04, L05."};
     }
@@ -139,7 +166,34 @@ ValidationResult validateProductionRecord(
     if (record.downtimeMinutes < 0 || record.downtimeMinutes > MAX_HOURLY_DOWNTIME_MINUTES) {
         return {false, "Downtime must be between 0 and 60 minutes per hourly record."};
     }
+    return {true, ""};
+}
+
+} // namespace
+
+ValidationResult validateProductionRecord(
+    const ProductionRecord& record,
+    const std::vector<ProductionRecord>& existingRecords) {
+
+    ValidationResult fieldRes = validateRecordFields(record);
+    if (!fieldRes.valid) {
+        return fieldRes;
+    }
     if (isDuplicateRecord(record, existingRecords)) {
+        return {false, "Duplicate record: an entry already exists for this Machine, Date, Shift, and Hour."};
+    }
+    return {true, ""};
+}
+
+ValidationResult validateProductionRecord(
+    const ProductionRecord& record,
+    const std::unordered_set<std::string>& existingKeys) {
+
+    ValidationResult fieldRes = validateRecordFields(record);
+    if (!fieldRes.valid) {
+        return fieldRes;
+    }
+    if (isDuplicateRecord(record, existingKeys)) {
         return {false, "Duplicate record: an entry already exists for this Machine, Date, Shift, and Hour."};
     }
     return {true, ""};

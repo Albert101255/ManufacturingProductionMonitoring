@@ -4,6 +4,7 @@
 
 #include <stdexcept>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace mpm {
@@ -22,6 +23,8 @@ struct ValidationResult {
 };
 
 std::string trim(const std::string& str);
+std::string normalizeShift(const std::string& shift);
+std::string makeRecordKey(const ProductionRecord& record);
 
 bool isValidLineId(const std::string& lineId);
 bool isValidMachineId(const std::string& machineId);
@@ -31,10 +34,16 @@ bool isValidHourSlot(const std::string& shift, const std::string& hour);
 
 bool isDuplicateRecord(const ProductionRecord& candidate,
                        const std::vector<ProductionRecord>& existingRecords);
+bool isDuplicateRecord(const ProductionRecord& candidate,
+                       const std::unordered_set<std::string>& existingKeys);
 
 ValidationResult validateProductionRecord(
     const ProductionRecord& record,
     const std::vector<ProductionRecord>& existingRecords);
+
+ValidationResult validateProductionRecord(
+    const ProductionRecord& record,
+    const std::unordered_set<std::string>& existingKeys);
 
 std::string promptNonEmptyLine(const std::string& prompt);
 std::string promptLine(const std::string& prompt);

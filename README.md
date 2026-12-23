@@ -20,9 +20,11 @@ An automotive manufacturing plant operates **five production lines (`L01`–`L05
 1. **Store Hourly Records:** Add, view, filter (by line, shift, date), and count `ProductionRecord` entries in `std::vector<ProductionRecord>`.
 2. **Shift Totals & Target Achievement:** Aggregate target, actual, accepted, rejected, downtime, achievement %, and production difference; classify as `Above Target`, `On Target`, or `Below Target`.
 3. **Rejection Percentage & Quality Alerts:** Compute `(Rejected / Actual) * 100`; trigger alerts strictly when `> 5.0%` (both hourly record-level and aggregated shift-level).
-4. **Rank Production Lines:** Rank all 5 lines using manual **Selection Sort** (primary: total actual production descending; secondary: target achievement % descending).
+4. **Rank Production Lines:** Rank all 5 lines using manual **Selection Sort** (primary: target achievement % descending; secondary: total actual production descending).
 5. **Search by Machine, Date & Shift:** Compare **Linear Search** `O(n)` and manual **Binary Search** `O(log n + k)` on a composite-key sorted copy.
-6. **Export CSV:** Export all records, filtered date/shift records, line summaries, and quality alerts with RFC-4180 CSV escaping and overwrite confirmation.
+6. **Export CSV:** Export all records, filtered date/shift records, shift summaries, line summaries, and quality alerts with RFC-4180 CSV escaping, automatic parent directory creation, and overwrite confirmation.
+
+> **Night-Shift Date Convention:** Night shifts (`22:00-06:00`), including post-midnight `00:00-06:00` slots, are recorded under the **shift start date** so all 8 hourly slots stay in a single shift summary. Shift input is case-insensitive (`morning` -> `Morning`).
 
 ## 4. Technology Used
 - **Language:** C++17

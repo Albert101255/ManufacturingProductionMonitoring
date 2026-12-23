@@ -1,8 +1,8 @@
 # Automated Test Report
 
 **Executable:** `./test_runner` (compiled with `g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic`)  
-**Total Executed:** 23 (7 Normal, 5 Empty/Invalid, 7 Boundary, 4 Stress)  
-**Total Passed:** 23  
+**Total Executed:** 26 (9 Normal, 5 Empty/Invalid, 7 Boundary, 5 Stress)  
+**Total Passed:** 26  
 **Total Failed:** 0  
 
 | Test ID | Description | Input | Expected Result | Actual Result | Status |
@@ -12,8 +12,10 @@
 | `T-N03` | Search valid records (Linear & Binary) | `M101, 2026-12-22, Morning` | 8 matches, Linear == Binary | Linear=8, Binary=8 | **PASS** |
 | `T-N04` | Export CSV & verify escaped data row on disk | `MachineID=M1,"01"` -> `reports/test_export_records.csv` | Header & escaped row match RFC-4180 | `L01,"M1,""01""",Morning,2026-12-22,09:00-10:00,100,95,90,5,15` | **PASS** |
 | `T-N05` | Distinguish record-level vs shift-level alerts | Slot1=10% (10/100), Slot2=0% (0/300), Shift=2.5% | RecordAlerts=1, ShiftAlerts=0 | RecordAlerts=1, ShiftAlerts=0 | **PASS** |
-| `T-N06` | Export Rankings & Alerts CSVs + `fileExists` check | 20 sample records -> rankings & alerts CSVs | Both CSVs valid, `fileExists=true` | Rankings & Alerts CSVs verified | **PASS** |
+| `T-N06` | Export Rankings & Alerts CSVs + `fileExists` check | 20 sample records -> rankings & alerts CSVs | Both CSVs valid, `fileExists=true` | Rankings (`1,L02`) & Alerts CSVs verified | **PASS** |
 | `T-N07` | End-to-end CLI workflow & overwrite-cancel check | Menu `9->5->6->7(cancel)->11` | Exit=0, all menu outputs & cancel verified | CLI workflow & overwrite-cancel PASS | **PASS** |
+| `T-N08` | Export Shift Summaries CSV & auto-create parent dir | 20 sample records -> `reports/auto_created_dir/shift_summaries.csv` | Directory created, Shift Summary CSV valid | Shift Summary CSV & dir creation PASS | **PASS** |
+| `T-N09` | Case-insensitive shift normalization | `morning`, `AFTERNOON`, `nIgHt` | Normalized to `Morning`, `Afternoon`, `Night` | All 3 normalized & accepted | **PASS** |
 | `T-E01` | Search an empty dataset | Empty vector, `(M101, 2026-12-22, Morning)` | 0 matches, no crash | Linear=0, Binary=0 | **PASS** |
 | `T-E02` | Reject empty/whitespace Machine ID | `MachineID="   "` | Rejected with error | Rejected: Machine ID cannot be empty. | **PASS** |
 | `T-E03` | Reject invalid calendar dates | `2026-02-29` and `2026-13-01` | Both rejected | Both rejected | **PASS** |
@@ -23,10 +25,11 @@
 | `T-B02` | Boundary: Just above 5% rejection | `Rejected=5, Actual=95` (5.26%) | >5.00%, Alert=true | Pct=5.263158, Alert=true | **PASS** |
 | `T-B03` | Boundary: Zero actual & zero target | `Actual=0, Target=0, Rejected=0` | 0.00% without division by zero | Ach=0.000000, Rej=0.000000 | **PASS** |
 | `T-B04` | Boundary: Downtime 0, 60 (valid) and 61 (invalid) | `downtime=0, 60, 61` | 0 & 60 accepted, 61 rejected | 0 & 60 accepted, 61 rejected | **PASS** |
-| `T-B05` | Boundary: Rank all 5 production lines (Selection Sort) | Sample dataset across `L01`–`L05` | 5 lines ranked descending by Actual | Count=5, Top=L01 | **PASS** |
+| `T-B05` | Boundary: Rank all 5 production lines (Selection Sort) | Sample dataset across `L01`–`L05` | 5 lines ranked descending by Achievement % | Count=5, Top=L02 | **PASS** |
 | `T-B06` | Boundary: Tied production line rankings (`1,1,3,4,4`) | `L01=100, L02=100, L03=50, L04=0, L05=0` | Ranks: `1, 1, 3, 4, 4` | Ranks: `1,1,3,4,4` | **PASS** |
 | `T-B07` | Boundary: 64-bit totals avoid 32-bit int overflow | `3 x 1,000,000,000` actual units | `totalActual=3000000000` | `totalActual=3000000000` | **PASS** |
 | `T-S01` | Stress test & search equivalence (100 records) | 100 synthetic records | Equivalence=true, completes cleanly | Lin=0.78351us, Bin=0.51196us, Equiv=true | **PASS** |
 | `T-S02` | Stress test & search equivalence (1,000 records) | 1,000 synthetic records | Equivalence=true, completes cleanly | Lin=5.00392us, Bin=0.65152us, Equiv=true | **PASS** |
 | `T-S03` | Stress test & search equivalence (10,000 records) | 10,000 synthetic records | Equivalence=true, completes cleanly | Lin=79.1797us, Bin=1.07585us, Equiv=true | **PASS** |
 | `T-S04` | Stress test & search equivalence (100,000 records) | 100,000 synthetic records | Equivalence=true, completes cleanly | Lin=1408.25us, Bin=1.61978us, Equiv=true | **PASS** |
+| `T-S05` | Bulk `addRecord` 100,000 unique synthetic rows (`O(1)` dedup) | 100,000 generated records | Accepted=100000, no duplicate key wrap | Accepted=100000 | **PASS** |

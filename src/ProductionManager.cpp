@@ -2,7 +2,9 @@
 #include "SortingAlgorithms.h"
 #include "Validation.h"
 
+#include <fstream>
 #include <map>
+#include <sstream>
 #include <tuple>
 
 namespace mpm {
@@ -10,18 +12,23 @@ namespace mpm {
 ProductionManager::ProductionManager() : productionLines_(VALID_LINES) {}
 
 bool ProductionManager::addRecord(const ProductionRecord& record, std::string& errorMessage) {
-    ValidationResult res = validateProductionRecord(record, records_);
+    ProductionRecord normalized = record;
+    normalized.shift = normalizeShift(normalized.shift);
+
+    ValidationResult res = validateProductionRecord(normalized, recordKeys_);
     if (!res.valid) {
         errorMessage = res.errorMessage;
         return false;
     }
-    records_.push_back(record);
+    recordKeys_.insert(makeRecordKey(normalized));
+    records_.push_back(normalized);
     errorMessage.clear();
     return true;
 }
 
 void ProductionManager::clearRecords() {
     records_.clear();
+    recordKeys_.clear();
 }
 
 const std::vector<ProductionRecord>& ProductionManager::getAllRecords() const {
@@ -246,37 +253,73 @@ std::vector<LineRanking> ProductionManager::computeLineRankings(const std::strin
 }
 
 std::size_t ProductionManager::loadSampleDataset() {
-    const std::vector<ProductionRecord> samples = {
-        // Line L01 - Morning (includes exact sample from spec + full 8-hour shift)
-        {"L01", "M101", "Morning", "2026-12-22", "06:00-07:00", 100, 98, 95, 3, 5},
-        {"L01", "M101", "Morning", "2026-12-22", "07:00-08:00", 100, 102, 99, 3, 0},
-        {"L01", "M101", "Morning", "2026-12-22", "08:00-09:00", 100, 100, 96, 4, 5},
-        {"L01", "M101", "Morning", "2026-12-22", "09:00-10:00", 100, 95, 90, 5, 15},   // 5.26% -> Alert
-        {"L01", "M101", "Morning", "2026-12-22", "10:00-11:00", 100, 100, 95, 5, 0},    // 5.00% -> Normal
-        {"L01", "M101", "Morning", "2026-12-22", "11:00-12:00", 100, 96, 94, 2, 10},
-        {"L01", "M101", "Morning", "2026-12-22", "12:00-13:00", 100, 99, 96, 3, 5},
-        {"L01", "M101", "Morning", "2026-12-22", "13:00-14:00", 100, 90, 88, 2, 15},
+    std::vector<ProductionRecord> samples;
+    std::ifstream csv("data/sample_data.csv");
+    if (csv.is_open()) {
+        std::string line;
+        std::getline(csv, line); // skip header
+        while (std::getline(csv, line)) {
+            line = trim(line);
+            if (line.empty()) {
+                continue;
+            }
+            std::stringstream ss(line);
+            std::string lineId, machineId, shift, date, hour;
+            std::string targetStr, actualStr, acceptedStr, rejectedStr, downtimeStr;
+            if (std::getline(ss, lineId, ',') &&
+                std::getline(ss, machineId, ',') &&
+                std::getline(ss, shift, ',') &&
+                std::getline(ss, date, ',') &&
+                std::getline(ss, hour, ',') &&
+                std::getline(ss, targetStr, ',') &&
+                std::getline(ss, actualStr, ',') &&
+                std::getline(ss, acceptedStr, ',') &&
+                std::getline(ss, rejectedStr, ',') &&
+                std::getline(ss, downtimeStr)) {
+                try {
+                    ProductionRecord rec;
+                    rec.lineId = trim(lineId);
+                    rec.machineId = trim(machineId);
+                    rec.shift = normalizeShift(shift);
+                    rec.date = trim(date);
+                    rec.hour = trim(hour);
+                    rec.target = std::stoi(trim(targetStr));
+                    rec.actual = std::stoi(trim(actualStr));
+                    rec.accepted = std::stoi(trim(acceptedStr));
+                    rec.rejected = std::stoi(trim(rejectedStr));
+                    rec.downtimeMinutes = std::stoi(trim(downtimeStr));
+                    samples.push_back(rec);
+                } catch (...) {
+                    continue;
+                }
+            }
+        }
+    }
 
-        // Line L02 - Morning & Afternoon
-        {"L02", "M201", "Morning", "2026-12-22", "06:00-07:00", 120, 125, 122, 3, 0},
-        {"L02", "M201", "Morning", "2026-12-22", "07:00-08:00", 120, 118, 114, 4, 5},
-        {"L02", "M202", "Afternoon", "2026-12-22", "14:00-15:00", 110, 112, 109, 3, 5},
-        {"L02", "M202", "Afternoon", "2026-12-22", "15:00-16:00", 110, 105, 101, 4, 10},
-
-        // Line L03 - Afternoon (high rejection scenario)
-        {"L03", "M301", "Afternoon", "2026-12-22", "16:00-17:00", 90, 80, 72, 8, 20},   // 10.00% -> Alert
-        {"L03", "M301", "Afternoon", "2026-12-22", "17:00-18:00", 90, 85, 78, 7, 15},   // 8.24% -> Alert
-        {"L03", "M302", "Night", "2026-12-22", "22:00-23:00", 90, 88, 85, 3, 10},
-
-        // Line L04 - Night (includes maintenance / zero actual production)
-        {"L04", "M401", "Night", "2026-12-22", "23:00-00:00", 80, 0, 0, 0, 60},         // 0 actual, 60m downtime
-        {"L04", "M401", "Night", "2026-12-22", "00:00-01:00", 80, 75, 73, 2, 10},
-        {"L04", "M402", "Morning", "2026-12-23", "08:00-09:00", 85, 86, 84, 2, 0},
-
-        // Line L05 - Morning & Night
-        {"L05", "M501", "Morning", "2026-12-22", "09:00-10:00", 110, 110, 107, 3, 0},
-        {"L05", "M501", "Night", "2026-12-23", "01:00-02:00", 110, 104, 96, 8, 12}      // 7.69% -> Alert
-    };
+    if (samples.empty()) {
+        samples = {
+            {"L01", "M101", "Morning", "2026-12-22", "06:00-07:00", 100, 98, 95, 3, 5},
+            {"L01", "M101", "Morning", "2026-12-22", "07:00-08:00", 100, 102, 99, 3, 0},
+            {"L01", "M101", "Morning", "2026-12-22", "08:00-09:00", 100, 100, 96, 4, 5},
+            {"L01", "M101", "Morning", "2026-12-22", "09:00-10:00", 100, 95, 90, 5, 15},
+            {"L01", "M101", "Morning", "2026-12-22", "10:00-11:00", 100, 100, 95, 5, 0},
+            {"L01", "M101", "Morning", "2026-12-22", "11:00-12:00", 100, 96, 94, 2, 10},
+            {"L01", "M101", "Morning", "2026-12-22", "12:00-13:00", 100, 99, 96, 3, 5},
+            {"L01", "M101", "Morning", "2026-12-22", "13:00-14:00", 100, 90, 88, 2, 15},
+            {"L02", "M201", "Morning", "2026-12-22", "06:00-07:00", 120, 125, 122, 3, 0},
+            {"L02", "M201", "Morning", "2026-12-22", "07:00-08:00", 120, 118, 114, 4, 5},
+            {"L02", "M202", "Afternoon", "2026-12-22", "14:00-15:00", 110, 112, 109, 3, 5},
+            {"L02", "M202", "Afternoon", "2026-12-22", "15:00-16:00", 110, 105, 101, 4, 10},
+            {"L03", "M301", "Afternoon", "2026-12-22", "16:00-17:00", 90, 80, 72, 8, 20},
+            {"L03", "M301", "Afternoon", "2026-12-22", "17:00-18:00", 90, 85, 78, 7, 15},
+            {"L03", "M302", "Night", "2026-12-22", "22:00-23:00", 90, 88, 85, 3, 10},
+            {"L04", "M401", "Night", "2026-12-22", "23:00-00:00", 80, 0, 0, 0, 60},
+            {"L04", "M401", "Night", "2026-12-22", "00:00-01:00", 80, 75, 73, 2, 10},
+            {"L04", "M402", "Morning", "2026-12-23", "08:00-09:00", 85, 86, 84, 2, 0},
+            {"L05", "M501", "Morning", "2026-12-22", "09:00-10:00", 110, 110, 107, 3, 0},
+            {"L05", "M501", "Night", "2026-12-23", "01:00-02:00", 110, 104, 96, 8, 12}
+        };
+    }
 
     std::size_t addedCount = 0;
     std::string err;

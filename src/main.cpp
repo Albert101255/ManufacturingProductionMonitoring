@@ -89,11 +89,16 @@ void handleAddRecord(ProductionManager& manager) {
     rec.machineId = promptNonEmptyLine("  Enter Machine ID (e.g., M101): ");
 
     while (true) {
-        rec.shift = promptNonEmptyLine("  Enter Shift (Morning / Afternoon / Night): ");
+        rec.shift = normalizeShift(promptNonEmptyLine("  Enter Shift (Morning / Afternoon / Night): "));
         if (isValidShift(rec.shift)) {
             break;
         }
         std::cout << "  [Error] Invalid Shift. Enter Morning, Afternoon, or Night.\n";
+    }
+
+    if (rec.shift == "Night") {
+        std::cout << "  [Note] Night shift (22:00-06:00) uses the shift start date for all 8 slots\n"
+                  << "         (including 00:00-06:00 after midnight) so the shift stays grouped together.\n";
     }
 
     while (true) {
@@ -167,7 +172,7 @@ void handleViewRecords(const ProductionManager& manager) {
             break;
         }
         case 3: {
-            std::string shift = promptNonEmptyLine("  Enter Shift (Morning/Afternoon/Night): ");
+            std::string shift = normalizeShift(promptNonEmptyLine("  Enter Shift (Morning/Afternoon/Night): "));
             if (!isValidShift(shift)) {
                 std::cout << "  [Error] Invalid Shift.\n";
                 return;
@@ -215,7 +220,7 @@ void handleSearchRecords(const ProductionManager& manager) {
         std::cout << "  [Error] Invalid Date format. Expected YYYY-MM-DD.\n";
     }
     while (true) {
-        key.shift = promptNonEmptyLine("  Enter Shift (Morning/Afternoon/Night): ");
+        key.shift = normalizeShift(promptNonEmptyLine("  Enter Shift (Morning/Afternoon/Night): "));
         if (isValidShift(key.shift)) {
             break;
         }
@@ -304,7 +309,8 @@ void handleShiftReport(const ProductionManager& manager) {
         std::cout << "  [Error] Invalid Line ID.\n";
         return;
     }
-    std::string filterShift = promptLine("  Filter by Shift (Morning/Afternoon/Night, or leave blank for all): ");
+    std::string filterShift = normalizeShift(
+        promptLine("  Filter by Shift (Morning/Afternoon/Night, or leave blank for all): "));
     if (!filterShift.empty() && !isValidShift(filterShift)) {
         std::cout << "  [Error] Invalid Shift.\n";
         return;
@@ -371,7 +377,7 @@ void handleLineRankings(const ProductionManager& manager) {
     }
 
     auto rankings = manager.computeLineRankings(filterDate);
-    std::cout << "  Ranking Criteria: 1) Total Actual Production (Desc)  2) Target Achievement % (Desc)\n";
+    std::cout << "  Ranking Criteria: 1) Target Achievement % (Desc)  2) Total Actual Production (Desc)\n";
     std::cout << "  Algorithm Used  : Manual Selection Sort (O(L^2) where L = 5 lines)\n\n";
 
     printSeparator('-', 96);
@@ -481,9 +487,10 @@ void handleCsvExport(const ProductionManager& manager) {
               << "  3. Export Records for Selected Shift\n"
               << "  4. Export Production Line Summaries\n"
               << "  5. Export Quality Rejection Alerts\n"
-              << "  6. Return to Main Menu\n";
-    int choice = promptInt("  Select export type (1-6): ", 1, 6);
-    if (choice == 6) {
+              << "  6. Export Shift Summary Report\n"
+              << "  7. Return to Main Menu\n";
+    int choice = promptInt("  Select export type (1-7): ", 1, 7);
+    if (choice == 7) {
         return;
     }
 
@@ -510,7 +517,7 @@ void handleCsvExport(const ProductionManager& manager) {
             break;
         }
         case 3: {
-            std::string shift = promptNonEmptyLine("  Enter Shift (Morning/Afternoon/Night): ");
+            std::string shift = normalizeShift(promptNonEmptyLine("  Enter Shift (Morning/Afternoon/Night): "));
             if (!isValidShift(shift)) {
                 std::cout << "  [Error] Invalid Shift.\n";
                 return;
@@ -524,6 +531,9 @@ void handleCsvExport(const ProductionManager& manager) {
         case 5:
             ok = exportQualityAlertsCsv(
                 filePath, manager.getRecordLevelAlerts(), manager.getShiftLevelAlerts(), err);
+            break;
+        case 6:
+            ok = exportShiftSummariesCsv(filePath, manager.getShiftSummaries(), err);
             break;
         default:
             break;

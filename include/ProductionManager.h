@@ -5,6 +5,7 @@
 #include <array>
 #include <cstddef>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace mpm {
@@ -52,6 +53,7 @@ public:
 
 private:
     std::vector<ProductionRecord> records_;
+    std::unordered_set<std::string> recordKeys_;
     std::array<std::string, NUM_PRODUCTION_LINES> productionLines_;
 };
 

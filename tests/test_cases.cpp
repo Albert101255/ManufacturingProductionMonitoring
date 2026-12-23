@@ -168,7 +168,7 @@ std::vector<TestCaseResult> runAllTests() {
         bool existsCheck = fileExists(rankCsv) && fileExists(alertCsv);
         bool ok = okRank && okAlert && existsCheck &&
                   rHeader.rfind("Rank,LineID,TotalTarget", 0) == 0 &&
-                  rRow1.rfind("1,L01,", 0) == 0 &&
+                  rRow1.rfind("1,L02,", 0) == 0 &&
                   aHeader.rfind("AlertScope,LineID,MachineID", 0) == 0 &&
                   aRow1.rfind("Hourly-Record,", 0) == 0;
 
@@ -229,6 +229,52 @@ std::vector<TestCaseResult> runAllTests() {
         std::remove(inPath.c_str());
         std::remove(outPath.c_str());
         std::remove(expPath.c_str());
+    }
+
+    // T-N08: Export Shift Summaries CSV + auto-create missing parent directories
+    {
+        ProductionManager mgr;
+        mgr.loadSampleDataset();
+        const std::string nestedDir = "reports/auto_created_dir";
+        std::filesystem::remove_all(nestedDir);
+        const std::string shiftCsv = nestedDir + "/shift_summaries.csv";
+
+        bool exported = exportShiftSummariesCsv(shiftCsv, mgr.getShiftSummaries(), err);
+        std::ifstream sIn(shiftCsv);
+        std::string sHeader, sRow1;
+        std::getline(sIn, sHeader);
+        std::getline(sIn, sRow1);
+
+        bool ok = exported && fileExists(shiftCsv) &&
+                  sHeader.rfind("Date,LineID,Shift,Slots,TotalTarget", 0) == 0 &&
+                  sRow1.find("L01,Morning") != std::string::npos;
+        results.push_back(makeResult(
+            "T-N08",
+            "Export Shift Summaries CSV & auto-create parent dir",
+            "20 sample records -> reports/auto_created_dir/shift_summaries.csv",
+            "Directory created, Shift Summary CSV valid",
+            ok ? "Shift Summary CSV & dir creation PASS" : ("Failed: " + err),
+            ok));
+        std::filesystem::remove_all(nestedDir);
+    }
+
+    // T-N09: Case-insensitive shift input normalization
+    {
+        ProductionManager mgr;
+        ProductionRecord r1{"L01", "M101", "morning", "2026-12-22", "06:00-07:00", 100, 100, 100, 0, 0};
+        ProductionRecord r2{"L01", "M101", "AFTERNOON", "2026-12-22", "14:00-15:00", 100, 100, 100, 0, 0};
+        ProductionRecord r3{"L01", "M101", "nIgHt", "2026-12-22", "22:00-23:00", 100, 100, 100, 0, 0};
+        bool ok = mgr.addRecord(r1, err) && mgr.addRecord(r2, err) && mgr.addRecord(r3, err) &&
+                  mgr.getAllRecords()[0].shift == "Morning" &&
+                  mgr.getAllRecords()[1].shift == "Afternoon" &&
+                  mgr.getAllRecords()[2].shift == "Night";
+        results.push_back(makeResult(
+            "T-N09",
+            "Case-insensitive shift normalization",
+            "morning, AFTERNOON, nIgHt",
+            "Normalized to Morning, Afternoon, Night",
+            ok ? "All 3 normalized & accepted" : ("Failed: " + err),
+            ok));
     }
 
     // =========================================================================
@@ -384,14 +430,14 @@ std::vector<TestCaseResult> runAllTests() {
             ok));
     }
 
-    // T-B05: Exactly five production lines ranked by Selection Sort (including ties)
+    // T-B05: Exactly five production lines ranked by Selection Sort (achievement % desc)
     {
         ProductionManager mgr;
         mgr.loadSampleDataset();
         auto rankings = mgr.computeLineRankings();
         bool ok = (rankings.size() == 5);
         for (std::size_t i = 1; i < rankings.size(); ++i) {
-            if (rankings[i].totalActual > rankings[i - 1].totalActual) {
+            if (rankings[i].achievementPct > rankings[i - 1].achievementPct) {
                 ok = false;
             }
         }
@@ -399,7 +445,7 @@ std::vector<TestCaseResult> runAllTests() {
             "T-B05",
             "Boundary: Rank all 5 production lines (Selection Sort)",
             "Sample dataset across L01-L05",
-            "5 lines ranked descending by Actual",
+            "5 lines ranked descending by Achievement %",
             "Count=" + std::to_string(rankings.size()) + ", Top=" + rankings.front().lineId,
             ok));
     }
@@ -471,6 +517,26 @@ std::vector<TestCaseResult> runAllTests() {
             std::to_string(sz) + " synthetic records",
             "Equivalence=true, completes cleanly",
             actualOss.str(),
+            ok));
+    }
+
+    // T-S05: Bulk addRecord of 100,000 synthetic rows (unique keys + O(1) duplicate check)
+    {
+        ProductionManager mgr;
+        auto synthetic = generateSyntheticDataset(100000);
+        std::size_t accepted = 0;
+        for (const auto& rec : synthetic) {
+            if (mgr.addRecord(rec, err)) {
+                accepted++;
+            }
+        }
+        bool ok = (accepted == 100000 && mgr.getRecordCount() == 100000);
+        results.push_back(makeResult(
+            "T-S05",
+            "Bulk addRecord 100,000 unique synthetic rows (O(1) dedup)",
+            "100,000 generated records",
+            "Accepted=100000, no duplicate key wrap",
+            "Accepted=" + std::to_string(accepted),
             ok));
     }
 

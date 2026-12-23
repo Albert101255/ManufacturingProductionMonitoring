@@ -20,6 +20,46 @@ std::size_t estimateStringHeapBytes(const std::string& s) {
     return s.capacity() + 1;
 }
 
+bool isLeapYear(int year) {
+    return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+}
+
+int daysInMonth(int year, int month) {
+    static const int days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (month == 2 && isLeapYear(year)) {
+        return 29;
+    }
+    return days[month - 1];
+}
+
+std::string formatDateFromOffset(std::size_t dayOffset) {
+    int year = 2026;
+    int month = 1;
+    int day = 1;
+    std::size_t remaining = dayOffset;
+
+    while (remaining > 0) {
+        int dim = daysInMonth(year, month);
+        int leftInMonth = dim - day;
+        if (remaining <= static_cast<std::size_t>(leftInMonth)) {
+            day += static_cast<int>(remaining);
+            remaining = 0;
+        } else {
+            remaining -= static_cast<std::size_t>(leftInMonth + 1);
+            day = 1;
+            month++;
+            if (month > 12) {
+                month = 1;
+                year++;
+            }
+        }
+    }
+
+    char dateBuf[32];
+    std::snprintf(dateBuf, sizeof(dateBuf), "%04d-%02d-%02d", year, month, day);
+    return std::string(dateBuf);
+}
+
 } // namespace
 
 std::size_t estimateRecordsMemoryBytes(const std::vector<ProductionRecord>& records) {
@@ -44,10 +84,9 @@ std::vector<ProductionRecord> generateSyntheticDataset(std::size_t count) {
         std::size_t shiftIdx = (i / NUM_PRODUCTION_LINES) % NUM_SHIFTS;
         std::size_t hourIdx = (i / (NUM_PRODUCTION_LINES * NUM_SHIFTS)) % HOURS_PER_SHIFT;
         std::size_t machineNum = 101 + (lineIdx * 100) + ((i / 120) % 10);
-        std::size_t dayOffset = (i / 1200) % 28;
+        std::size_t dayOffset = i / 1200;
 
-        char dateBuf[16];
-        std::snprintf(dateBuf, sizeof(dateBuf), "2026-12-%02zu", 1 + dayOffset);
+        const std::string dateStr = formatDateFromOffset(dayOffset);
 
         const std::string& shift = VALID_SHIFTS[shiftIdx];
         const std::string& hour = (shiftIdx == 0)
@@ -65,7 +104,7 @@ std::vector<ProductionRecord> generateSyntheticDataset(std::size_t count) {
         rec.lineId = VALID_LINES[lineIdx];
         rec.machineId = "M" + std::to_string(machineNum);
         rec.shift = shift;
-        rec.date = dateBuf;
+        rec.date = dateStr;
         rec.hour = hour;
         rec.target = target;
         rec.actual = actual;

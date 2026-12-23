@@ -5,11 +5,11 @@
 namespace mpm {
 
 bool compareLineRankings(const LineRanking& a, const LineRanking& b) {
-    if (a.totalActual != b.totalActual) {
-        return a.totalActual > b.totalActual;
-    }
     if (a.achievementPct != b.achievementPct) {
         return a.achievementPct > b.achievementPct;
+    }
+    if (a.totalActual != b.totalActual) {
+        return a.totalActual > b.totalActual;
     }
     return a.lineId < b.lineId;
 }
