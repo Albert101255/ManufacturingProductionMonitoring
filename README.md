@@ -3,8 +3,9 @@
 **Course / Domain:** Data Structures Using C++ (Q1 – Level 1 Industry-Oriented Problem Solving)  
 **Industry Context:** Automotive Manufacturing  
 **Language & Standard:** C++17 (GCC / G++, STL only)  
-**Student Name:** Abraham Albert  
-**Register Number:** 601  
+**Student Name:** Abraham Albert R  
+**Register Number:** 310625104601  
+**Section:** C  
 
 ---
 
@@ -130,9 +131,11 @@ cd build && ./test_runner
 **Shift Summary Output (`L01`, `Morning`, `2026-12-22`, 8 hourly slots):**
 - Total Target: `800`, Total Actual: `780`, Achievement: `97.50%`, Production Difference: `-20` (`Below Target`)
 
-**Latest Search Benchmark Snapshot (`g++ -std=c++17 -O2`, `n = 100,000`, 500 iterations):**
-- Linear Search: `1,452.736 us` avg (`0.00 KB` aux memory)
-- Binary Search: `0.731 us` avg (**~1,987x faster** for repeated queries; `111,110.888 us` one-time sort copy, `17,968.75 KB` extra memory)
+**Latest Search Benchmark Snapshot (Menu Option 8, `g++ -std=c++17 -O2`, `n = 100,000`, 500 iterations):**
+- Linear Search: `1,594.999 us` avg (`0.00 KB` aux memory; requires no sorting)
+- Binary Search: `0.710 us` avg (**~2,246.87x faster** for repeated queries; `119,950.810 us` one-time sort copy, `17,968.75 KB` extra memory)
+- Single ad-hoc query (`Sort Copy + Binary Search`): `119,951.520 us` (~75.2x slower than one Linear Search; breaks even after **~76 queries**)
+- Benchmark CSV: `reports/benchmark_results.csv` | Graph: `docs/benchmark_graph.png`
 - See [docs/TechnicalReport.md](docs/TechnicalReport.md) for the full 100–100,000 timing and memory tables.
 - See [docs/DemoTranscript.md](docs/DemoTranscript.md) for captured terminal output of the shift report, line rankings, quality alerts, search comparison, and CSV exports.
 
