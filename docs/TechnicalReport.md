@@ -114,7 +114,7 @@ FUNCTION getShiftSummaries(records, filterDate, filterLine, filterShift):
 ## 8. Implementation Details
 - Zero global variables; all state is encapsulated in `mpm::ProductionManager`.
 - 64-bit `long long` integer accumulators are used for aggregated totals (`totalTarget`, `totalActual`, `totalAccepted`, `totalRejected`, `totalDowntime`, `productionDiff`) in `ShiftSummary`, `LineRanking`, and application statistics, and `accepted + rejected == actual` validation is overflow-safe.
-- Division-by-zero guards return `0.0` when `totalTarget <= 0` or `totalActual <= 0`.
+- Division-by-zero guards return `0.0` internally when `totalTarget <= 0` or `totalActual <= 0`; for zero-target shifts (`totalTarget <= 0`), Achievement % is displayed and exported as `N/A` instead of `0.00%`.
 - Input parsing uses `std::getline` + `std::stringstream` exclusively, avoiding `cin >>` / `getline` newline bugs.
 - CSV export implements RFC-4180 quoting/escaping for fields containing `,`, `"`, `\n`, or `\r`.
 
