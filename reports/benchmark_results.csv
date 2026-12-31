@@ -1,0 +1,5 @@
+dataset_size,iterations,linear_avg_us,binary_avg_us,sort_copy_us,single_query_binary_us,repeated_query_speedup_x,equivalence,dataset_mem_kb,linear_aux_kb,sorted_copy_kb,total_binary_mem_kb
+100,500,1.018,0.667,57.621,58.288,1.527,PASS,17.97,0.00,17.97,35.94
+1000,500,7.451,0.827,770.970,771.797,9.008,PASS,179.69,0.00,179.69,359.38
+10000,500,116.196,0.756,10655.580,10656.336,153.648,PASS,1796.88,0.00,1796.88,3593.75
+100000,500,1594.999,0.710,119950.810,119951.520,2246.870,PASS,17968.75,0.00,17968.75,35937.50
